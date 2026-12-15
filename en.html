@@ -316,6 +316,7 @@ header p{margin:4px 0 0;color:#bfd6d4;font-size:15px}
 .fl{stroke:#fff;stroke-width:1.6;stroke-dasharray:3 9;fill:none;animation:flow .8s linear infinite;opacity:.9}
 .fl.rev{animation-direction:reverse}.fl.off{display:none}
 @keyframes flow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion:reduce){.fl,#hero-svg .flow{animation-name:flow!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important}.fl{animation-duration:.8s!important}.fl.rev{animation-direction:reverse!important}#hero-svg .flow{animation-duration:1.2s!important}}
 .cb{cursor:pointer}
 .cb rect.k{fill:var(--c,var(--dead));stroke:var(--c,var(--dead));stroke-width:2.5}
 .cb.open rect.k{fill:var(--pan)}
@@ -568,7 +569,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
 </style><style>
 #v-st .stgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
 @media(max-width:980px){#v-st .stgrid{grid-template-columns:minmax(0,1fr)}}
-.stw{position:relative;background:var(--pan);border-radius:16px;overflow:hidden}
+.stw{position:relative;touch-action:none;overscroll-behavior:contain;background:var(--pan);border-radius:16px;overflow:hidden}
 #stsv{display:block;width:100%;height:min(78vh,820px);min-height:420px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #stsv .w{stroke:var(--c,var(--dead));stroke-width:2.4;fill:none;transition:stroke .3s}
 #stsv .w.bar{stroke-width:6;stroke-linecap:round}
@@ -654,7 +655,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
   <div class="stgrid">
    <div>
     <div class="stw">
-     <svg id="stsv" aria-label="Single-line diagram of the 220/110/20 kV substation"><g id="stvp"></g></svg>
+     <svg id="stsv" aria-label="Single-line diagram of the 220/110/20 kV substation"><rect width="100%" height="100%" fill="transparent"/><g id="stvp"></g></svg>
      <div class="stz"><button id="stzin" aria-label="Zoom in">+</button><button id="stzout" aria-label="Zoom out">−</button><button id="stfit" aria-label="Whole substation" style="font-size:14px">⤢</button></div>
      <div id="sttoast" role="status"></div><div id="sthint">Drag to move the diagram, zoom with two fingers or with +. Tap a device to operate it. ⤢ shows the whole substation.</div>
      <div id="stsheet" hidden><div><b id="shn"></b><span id="sht"></span></div><button id="shx">Execute</button><button id="shc">Cancel</button><p id="shw"></p></div>

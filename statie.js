@@ -401,6 +401,8 @@ sv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.
  if(pinch&&pts.size===2){const [a,b]=[...pts.values()],r=sv.getBoundingClientRect(),z=Math.min(4,Math.max(0.2,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top,wx=(pinch.cx-r.left-pinch.tx)/pinch.z,wy=(pinch.cy-r.top-pinch.ty)/pinch.z;view.z=z;view.tx=cx-wx*z;view.ty=cy-wy*z;apply();return}
  if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(!drag.m&&Math.hypot(dx,dy)<(e.pointerType==='mouse'?5:10))return;drag.m=true;view.tx=drag.tx+dx;view.ty=drag.ty+dy;apply()});
 sv.addEventListener('pointerup',e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;const d=drag;drag=null;if(!d||d.m)return;st.sel=d.d||null;upd()});
+for(const ev of ['touchstart','touchmove'])sv.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+for(const ev of ['gesturestart','gesturechange'])sv.addEventListener(ev,e=>e.preventDefault());
 sv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null;drag=null});
 sv.addEventListener('wheel',e=>{e.preventDefault();const r=sv.getBoundingClientRect();zoom(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 $('#stzin').addEventListener('click',()=>{hideHint();zoom(1.3)});$('#stzout').addEventListener('click',()=>zoom(1/1.3));$('#stfit').addEventListener('click',()=>{hideHint();fit()});
