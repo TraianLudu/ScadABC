@@ -782,7 +782,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
 <main id="v-teo" hidden>
  <div class="wrap">
   <nav class="toc" aria-label="Capitole">
-   <button data-go="t-sen">Sistemul energetic</button><button data-go="t-trif">Mărimi trifazate</button><button data-go="t-du">Căderea de tensiune</button><button data-go="t-pierd">Pierderi</button><button data-go="t-tr">Transformatorul</button><button data-go="t-lin">Linii și cabluri</button><button data-go="t-dg">Producție distribuită</button><button data-go="t-calc">Calculul de regim</button><button data-go="t-st">Stații electrice</button><button data-go="t-sch">Scheme de bare</button><button data-go="t-cel">Celule</button><button data-go="t-ech">Echipamente</button><button data-go="t-scc">Scurtcircuit</button><button data-go="t-norm">Schema normală</button><button data-go="t-scada">Ce e SCADA</button><button data-go="t-ap">Întrerupătoare</button><button data-go="t-man">Manevre</button><button data-go="t-prot">Protecții</button><button data-go="t-al">Alarme</button><button data-go="t-op">La un defect</button><button data-go="t-gl">Glosar</button>
+   <button data-go="t-sen">Sistemul energetic</button><button data-go="t-clas">Clasificarea rețelelor</button><button data-go="t-trif">Mărimi trifazate</button><button data-go="t-ur">Unități relative</button><button data-go="t-du">Căderea de tensiune</button><button data-go="t-pierd">Pierderi</button><button data-go="t-cs">Curba de sarcină</button><button data-go="t-tr">Transformatorul</button><button data-go="t-lin">Linii și cabluri</button><button data-go="t-se">Scheme echivalente</button><button data-go="t-dg">Producție distribuită</button><button data-go="t-calc">Rețele radiale</button><button data-go="t-bucl">Rețele buclate</button><button data-go="t-ynod">Matricea Y</button><button data-go="t-nr">Newton-Raphson</button><button data-go="t-gen">Generatorul sincron</button><button data-go="t-st">Stații electrice</button><button data-go="t-sch">Scheme de bare</button><button data-go="t-cel">Celule</button><button data-go="t-tm">TC și TT</button><button data-go="t-ech">Echipamente</button><button data-go="t-scc">Scurtcircuit</button><button data-go="t-norm">Schema normală</button><button data-go="t-cen">Centrale</button><button data-go="t-scada">Ce e SCADA</button><button data-go="t-ems">SCADA, EMS, protecții</button><button data-go="t-com">Comunicație</button><button data-go="t-ceas">Ceasul de sistem</button><button data-go="t-disp">Funcții la dispecer</button><button data-go="t-ap">Întrerupătoare</button><button data-go="t-man">Manevre</button><button data-go="t-prot">Protecții</button><button data-go="t-al">Alarme</button><button data-go="t-op">La un defect</button><button data-go="t-gl">Glosar</button>
   </nav>
   <div class="teo">
    <div class="part"><h2>Partea I. Rețele electrice</h2><p>Noțiunile și formulele pe care le folosește și simulatorul.</p></div>
@@ -802,34 +802,65 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p><b>De ce tensiuni mari?</b> Pentru aceeași putere, o tensiune mai mare înseamnă un curent mai mic, iar pierderile depind de pătratul curentului.</p>
    <div class="ex"><b>Exemplu: 10 MW transportați la 20 kV și la 110 kV (cos φ = 0,9)</b>La 20 kV: I = 10 000 / (√3 · 20 · 0,9) ≈ 321 A. La 110 kV: I ≈ 58 A. Pierderile pe aceeași linie scad de (110/20)² ≈ 30 de ori.</div>
 
-   <h3 id="t-trif">2. Mărimi în rețeaua trifazată</h3>
+   <h3 id="t-clas">2. Clasificarea și configurația rețelelor</h3>
+   <p>Rețelele electrice se împart după tensiune, după rol și după cum sunt legate între ele:</p>
+   <table class="tbl"><thead><tr><th>Treaptă</th><th>Tensiuni uzuale</th><th>Rol</th></tr></thead><tbody>
+    <tr><td><b>Foarte înaltă tensiune</b></td><td>400 kV (750 kV)</td><td>transport pe distanțe mari, interconexiuni între țări</td></tr>
+    <tr><td><b>Înaltă tensiune</b></td><td>220 kV, 110 kV</td><td>transport și repartiție, alimentarea orașelor și a marilor consumatori</td></tr>
+    <tr><td><b>Medie tensiune</b></td><td>20 kV (6, 10 kV)</td><td>distribuție în orașe și sate, până la posturile de transformare</td></tr>
+    <tr><td><b>Joasă tensiune</b></td><td>0,4 kV (400/230 V)</td><td>alimentarea caselor, blocurilor, magazinelor</td></tr>
+   </tbody></table>
+   <p><b>Tensiunea nominală</b> U<sub>n</sub> e „numele” rețelei (20 kV). <b>Tensiunea de serviciu</b> e cea măsurată efectiv într-un punct și la un moment dat; poate fi puțin mai mare sau mai mică. Echipamentele au și o <b>tensiune cea mai ridicată</b> pentru care sunt construite (de exemplu 24 kV pentru o rețea de 20 kV).</p>
+   <p>După configurație, rețelele pot fi:</p>
+   <ul>
+    <li><b>radiale</b>: fiecare consumator are un singur drum spre sursă. Sunt simple și ieftine, dar un defect lasă fără curent tot ce e „după” el;</li>
+    <li><b>buclate simplu</b>: o linie alimentată de la ambele capete sau un inel. La un defect, consumatorii pot fi realimentați pe celălalt drum;</li>
+    <li><b>complex buclate</b> (rețele „ochiuri”): multe noduri legate între ele, ca rețeaua de transport de 400 și 220 kV. Sunt cele mai sigure, dar și cele mai greu de calculat.</li>
+   </ul>
+   <p>În practică, rețelele de medie tensiune se construiesc buclate, dar se exploatează <b>radial</b>: undeva pe buclă un separator sau un întrerupător stă deschis (punctul normal deschis) și se închide doar când trebuie realimentată o zonă.</p>
+
+   <h3 id="t-trif">3. Mărimi în rețeaua trifazată</h3>
    <p>Rețelele sunt trifazate. Tensiunea dată pentru o rețea (20 kV, 0,4 kV) e <b>tensiunea între faze</b> (de linie). Tensiunea dintre o fază și nul e de √3 ori mai mică.</p>
    <div class="fx"><span class="eq">U<sub>f</sub> = U / √3 &nbsp;&nbsp;→&nbsp;&nbsp; 400 V / √3 ≈ 230 V</span><small>Așa se leagă cei 400 V din rețea de cei 230 V din priză.</small></div>
    <p>Puterea are trei componente: <b>activă</b> P (kW), care face lucru util; <b>reactivă</b> Q (kvar), care creează câmpurile magnetice din motoare și transformatoare; și <b>aparentă</b> S (kVA), după care se dimensionează echipamentele.</p>
    <div class="fx"><span class="eq">S = √3 · U · I</span><span class="eq">P = S · cos φ &nbsp;&nbsp; Q = S · sin φ</span><span class="eq">S² = P² + Q²</span><small>cos φ este factorul de putere. Pentru consumatori obișnuiți e cam 0,9–0,95. Dacă e prea mic, consumatorul plătește și energia reactivă.</small></div>
    <figure class="fig"><svg viewBox="0 0 360 170" role="img" aria-label="Triunghiul puterilor"><g font-family="Barlow,sans-serif" font-size="15"><path d="M40 140H290V40Z" fill="light-dark(#e8f1fd,#1a2c40)" stroke="var(--ink)" stroke-width="2"/><path d="M40 140H290" stroke="#e5484d" stroke-width="4"/><path d="M290 140V40" stroke="#2f80ed" stroke-width="4"/><path d="M40 140L290 40" stroke="#14b8a6" stroke-width="4"/><text x="160" y="162" fill="#e5484d" font-weight="700">P (activă)</text><text x="298" y="95" fill="#2f80ed" font-weight="700">Q</text><text x="120" y="88" fill="#0f8a7e" font-weight="700" transform="rotate(-21 140 90)">S (aparentă)</text><path d="M90 140A50 50 0 0 0 86 122" fill="none" stroke="var(--ink)"/><text x="96" y="134" fill="var(--ink)">φ</text></g></svg><figcaption>Triunghiul puterilor: cu cât unghiul φ e mai mic, cu atât mai mult din puterea aparentă e putere utilă.</figcaption></figure>
 
-   <h3 id="t-du">3. Căderea de tensiune</h3>
+   <h3 id="t-ur">4. Unitățile relative (u.r.)</h3>
+   <p>Într-o rețea cu mai multe trepte de tensiune (400, 110, 20 kV) e greu să compari valori în volți și ohmi. De aceea calculele se fac în <b>unități relative</b> (în engleză <i>per unit</i>, p.u.): fiecare mărime se împarte la o valoare de bază.</p>
+   <div class="fx"><span class="eq">x<sub>u.r.</sub> = x / x<sub>b</sub></span><span class="eq">I<sub>b</sub> = S<sub>b</sub> / (√3 · U<sub>b</sub>) &nbsp;&nbsp; Z<sub>b</sub> = U<sub>b</sub>² / S<sub>b</sub></span><small>Se aleg două mărimi de bază: puterea S<sub>b</sub> (de obicei 100 MVA, aceeași în toată rețeaua) și tensiunea U<sub>b</sub> (tensiunea nominală a fiecărei trepte). Curentul și impedanța de bază rezultă din ele.</small></div>
+   <div class="ex"><b>Exemplu</b>Cu S<sub>b</sub> = 100 MVA: la 110 kV, Z<sub>b</sub> = 110² / 100 = 121 Ω; la 20 kV, Z<sub>b</sub> = 4 Ω. O tensiune măsurată de 115 kV înseamnă 115 / 110 ≈ 1,045 u.r., iar 19,5 kV la 20 kV înseamnă 0,975 u.r.</div>
+   <p>Avantajul: în u.r. tensiunile normale sunt toate în jur de 1, indiferent de treaptă, iar transformatoarele „dispar” din calcul (raportul lor devine aproape 1). Mărimile date în procente se transformă la fel: u<sub>k</sub> = 10 % înseamnă 10/100 = 0,1 u.r. pe baza transformatorului.</p>
+
+   <h3 id="t-du">5. Căderea de tensiune</h3>
    <p>Curentul care trece printr-o linie întâlnește rezistența R și reactanța X ale acesteia. O parte din tensiune „se pierde” pe drum, așa că la capătul liniei tensiunea e mai mică decât la plecare.</p>
    <div class="fx"><span class="eq">ΔU ≈ (P · R + Q · X) / U</span><span class="eq">R = r<sub>0</sub> · l &nbsp;&nbsp;&nbsp; X = x<sub>0</sub> · l</span><small>r<sub>0</sub>, x<sub>0</sub> în Ω/km, l în km. Cu P în kW, Q în kvar, R și X în Ω și U în kV, rezultatul iese în volți. Este formula aproximativă folosită peste tot în ScadABC.</small></div>
    <div class="ex"><b>Exemplu: linia de 20 kV din modelul de rețea</b>12 km, r<sub>0</sub> = 0,42 Ω/km, x<sub>0</sub> = 0,38 Ω/km, deci R ≈ 5 Ω și X ≈ 4,6 Ω. La 3 MW și 1,3 Mvar: ΔU ≈ (3000·5 + 1300·4,6)/20,5 ≈ 1020 V, adică aproximativ 5 % din 20 kV.</div>
    <p><b>Limitele admise.</b> Standardul EN 50160 cere ca tensiunea în rețelele de joasă și medie tensiune să rămână în <b>±10 %</b> față de nominal (pentru 95 % din valorile medii pe 10 minute dintr-o săptămână). La 400 V asta înseamnă 360–440 V între faze, sau aproximativ 207–253 V fază-nul.</p>
    <figure class="fig"><svg viewBox="0 0 620 210" role="img" aria-label="Profilul tensiunii de-a lungul unei linii, cu și fără fotovoltaice"><g font-family="Barlow,sans-serif" font-size="13"><path d="M50 30V180H600" stroke="var(--ink)" fill="none"/><path d="M50 50H600M50 160H600" stroke="#e5484d" stroke-dasharray="6 5"/><text x="54" y="45" fill="#e5484d">+10 %</text><text x="54" y="175" fill="#e5484d">−10 %</text><path d="M50 105H600" stroke="var(--line)"/><text x="10" y="109" fill="var(--mut)">Un</text><path d="M50 90C200 105 400 135 600 150" stroke="#2f80ed" stroke-width="3" fill="none"/><path d="M50 90C200 80 400 62 600 44" stroke="#14b8a6" stroke-width="3" fill="none"/><text x="470" y="142" fill="#2f80ed" font-weight="700">seara, consum mare</text><text x="440" y="48" fill="#0f8a7e" font-weight="700">prânz, PV injectează</text><text x="44" y="198" fill="var(--mut)">stație</text><text x="530" y="198" fill="var(--mut)">capăt de linie</text></g></svg><figcaption>De-a lungul liniei, tensiunea scade când rețeaua alimentează consumatori. Când fotovoltaicele injectează mai mult decât se consumă local, tensiunea crește și poate trece de limita de sus.</figcaption></figure>
 
-   <h3 id="t-pierd">4. Pierderi de putere</h3>
+   <h3 id="t-pierd">6. Pierderi de putere</h3>
    <p>Pe orice conductor, curentul produce căldură. Aceasta e putere pierdută, care trebuie totuși produsă de centrale.</p>
-   <div class="fx"><span class="eq">ΔP<sub>linie</sub> = 3 · I² · R</span><span class="eq">ΔP<sub>trafo</sub> = P<sub>0</sub> + P<sub>k</sub> · (S / S<sub>n</sub>)²</span><small>P<sub>0</sub> sunt pierderile în fier (miezul magnetic): constante, cât timp transformatorul e sub tensiune. P<sub>k</sub> sunt pierderile în cupru (înfășurări): cresc cu pătratul încărcării. În ScadABC: P<sub>0</sub> = 0,15 % · S<sub>n</sub> și P<sub>k</sub> = 1 % · S<sub>n</sub>.</small></div>
+   <div class="fx"><span class="eq">ΔP<sub>linie</sub> = 3 · I² · R</span><span class="eq">ΔP<sub>trafo</sub> = P<sub>0</sub> + P<sub>k</sub> · (S / S<sub>n</sub>)²</span><small>P<sub>0</sub> sunt pierderile în fier (miezul magnetic): constante, cât timp transformatorul e sub tensiune. P<sub>k</sub> sunt pierderile în cupru (înfășurări): cresc cu pătratul încărcării. În ScadABC: P<sub>0</sub> = (0,15/100) · S<sub>n</sub> și P<sub>k</sub> = (1/100) · S<sub>n</sub>.</small></div>
    <p><b>Bilanțul de putere</b> trebuie să se închidă în orice moment. Ce intră în rețea e egal cu ce se consumă plus ce se pierde:</p>
    <div class="fx"><span class="eq">P<sub>din sistem</sub> + P<sub>producători</sub></span><span class="eq">= P<sub>consum</sub> + P<sub>pierderi</sub></span><small>Este exact ce arată caseta „Bilanț de putere” din editor. Dacă producătorii locali dau mai mult, P<sub>din sistem</sub> devine negativ: rețeaua trimite energie înapoi în sistem.</small></div>
 
-   <h3 id="t-tr">5. Transformatorul</h3>
+   <h3 id="t-cs">7. Curba de sarcină și pierderile de energie</h3>
+   <p>Consumul nu e constant: are un <b>vârf</b> seara, scade noaptea și variază cu anotimpul. Graficul puterii în timp se numește <b>curba de sarcină</b>. Din ea se calculează câțiva indicatori folosiți la dimensionarea rețelei:</p>
+   <figure class="fig"><svg viewBox="0 0 620 200" role="img" aria-label="Curba de sarcină pe o zi, cu puterea maximă, puterea medie și durata de utilizare a puterii maxime"><g font-family="Barlow,sans-serif" font-size="13"><path d="M50 20V170H600" stroke="var(--ink)" fill="none"/><path d="M50 120C110 130 150 125 190 85C230 70 300 90 360 80C420 70 460 35 500 32C540 30 570 90 600 110" stroke="#2f80ed" stroke-width="3" fill="none"/><path d="M50 32H600" stroke="#e5484d" stroke-dasharray="6 5"/><text x="56" y="27" fill="#e5484d">P<tspan baseline-shift="sub" font-size="10">M</tspan> (maximă)</text><path d="M50 84H600" stroke="#14b8a6" stroke-dasharray="6 5"/><text x="56" y="79" fill="#0f8a7e">P<tspan baseline-shift="sub" font-size="10">med</tspan></text><rect x="50" y="32" width="330" height="138" fill="#f2994a" opacity=".16"/><text x="215" y="160" text-anchor="middle" fill="#c06a1f">T<tspan baseline-shift="sub" font-size="10">PM</tspan> = W / P<tspan baseline-shift="sub" font-size="10">M</tspan></text><text x="44" y="188" fill="var(--mut)">0 h</text><text x="580" y="188" fill="var(--mut)">24 h</text></g></svg><figcaption>Aria de sub curbă e energia W. Dreptunghiul portocaliu are aceeași arie: atâtea ore ar fi trebuit să meargă consumatorul la puterea maximă ca să consume aceeași energie.</figcaption></figure>
+   <div class="fx"><span class="eq">W = ∫ P dt &nbsp;&nbsp; P<sub>med</sub> = W / T</span><span class="eq">T<sub>PM</sub> = W / P<sub>M</sub> &nbsp;&nbsp; k<sub>u</sub> = T<sub>PM</sub> / T</span><small>W este energia în perioada T. P<sub>M</sub> este puterea maximă (media cea mai mare pe 15–60 de minute). T<sub>PM</sub> este durata de utilizare a puterii maxime, iar k<sub>u</sub> coeficientul de umplere: cu cât e mai aproape de 1, cu atât consumul e mai „plat”.</small></div>
+   <p><b>Pierderile de energie</b> nu se pot calcula simplu ca ΔP · T, pentru că pierderile depind de pătratul curentului, iar curentul variază. Se folosește <b>timpul de pierderi</b> τ: numărul de ore în care, mergând la sarcina maximă, s-ar pierde aceeași energie.</p>
+   <div class="fx"><span class="eq">ΔW = ΔP<sub>M</sub> · τ</span><span class="eq">τ ≈ (0,124 + T<sub>PM</sub> / 10 000)² · 8760 h</span><small>ΔP<sub>M</sub> sunt pierderile de putere la sarcina maximă. A doua relație este o formulă empirică des folosită, pentru un an (8760 h). La transformatoare se adaugă și pierderile în fier, care există tot timpul cât transformatorul e sub tensiune: ΔW<sub>fe</sub> = P<sub>0</sub> · T.</small></div>
+   <div class="ex"><b>Exemplu</b>Un consumator are T<sub>PM</sub> = 5000 h/an. Atunci τ ≈ (0,124 + 0,5)² · 8760 ≈ 3410 h. Dacă la vârf linia pierde 20 kW, pe an se pierd ≈ 20 · 3410 ≈ 68 MWh.</div>
+
+   <h3 id="t-tr">8. Transformatorul</h3>
    <p>Transformatorul schimbă nivelul de tensiune păstrând (aproape) aceeași putere. Datele lui principale sunt puterea nominală S<sub>n</sub>, raportul de transformare (110/20 kV, 20/0,4 kV) și tensiunea de scurtcircuit u<sub>k</sub>.</p>
-   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">X<sub>T</sub> ≈ u<sub>k</sub> · U<sub>n</sub>² / S<sub>n</sub> &nbsp;&nbsp;&nbsp; R<sub>T</sub> ≈ u<sub>r</sub> · U<sub>n</sub>² / S<sub>n</sub></span><small>u<sub>k</sub> e cam 4–6 % la posturile de transformare și 10–12 % la transformatoarele de stație. Cu cât u<sub>k</sub> e mai mare, cu atât transformatorul limitează mai bine curentul de scurtcircuit, dar are și o cădere de tensiune mai mare.</small></div>
+   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">Z<sub>T</sub> = (u<sub>k</sub>/100) · U<sub>n</sub>² / S<sub>n</sub> &nbsp;&nbsp;&nbsp; R<sub>T</sub> = ΔP<sub>k</sub> · U<sub>n</sub>² / S<sub>n</sub>²</span><small>u<sub>k</sub> e cam 4–6 % la posturile de transformare și 10–12 % la transformatoarele de stație. Cu cât u<sub>k</sub> e mai mare, cu atât transformatorul limitează mai bine curentul de scurtcircuit, dar are și o cădere de tensiune mai mare.</small></div>
    <div class="ex"><b>Exemplu: post de transformare de 630 kVA</b>Pe partea de 0,4 kV: I<sub>n</sub> = 630 / (√3 · 0,4) ≈ 909 A. De aceea legătura dintre transformator și bara de 0,4 kV se face cu mai multe cabluri în paralel.</div>
    <p><b>Ploturile</b> sunt prize pe înfășurare care schimbă puțin raportul de transformare, ca să aducă tensiunea aproape de nominal. Transformatoarele de stație 110/20 kV au de obicei reglaj sub sarcină, cu multe trepte mici (în simulator, ±8 trepte de câte 1,25 %). Posturile 20/0,4 kV au de regulă ±2 × 2,5 %, schimbate doar cu transformatorul scos de sub tensiune.</p>
    <p>Încărcarea normală e sub 100 %. Peste această valoare transformatorul se încălzește, iar o suprasarcină prelungită îi scurtează viața izolației.</p>
 
-   <h3 id="t-lin">6. Linii aeriene și cabluri</h3>
+   <h3 id="t-lin">9. Linii aeriene și cabluri</h3>
    <p>Rezistența unui conductor depinde de material și de secțiune. Secțiunea mai mare înseamnă rezistență mai mică și curent admisibil mai mare.</p>
    <div class="fx"><span class="eq">R = ρ · l / S</span><small>ρ ≈ 0,0283 Ω·mm²/m pentru aluminiu și 0,0175 pentru cupru, la 20 °C. Cu cât conductorul se încălzește, cu atât crește rezistența.</small></div>
    <table class="tbl"><thead><tr><th></th><th>Linie aeriană (LEA)</th><th>Cablu subteran</th></tr></thead><tbody>
@@ -840,19 +871,66 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </tbody></table>
    <p><b>Curentul admisibil</b> e curentul maxim la care conductorul nu se încălzește peste temperatura permisă. Depinde de secțiune, material și de felul în care e pozat (în aer, în pământ, câte cabluri sunt alăturate). În editor alegi doar curentul admisibil, iar R și X se iau dintr-un tabel de secțiuni standard.</p>
 
-   <h3 id="t-dg">7. Producția distribuită</h3>
+   <h3 id="t-se">10. Schema echivalentă a liniilor și transformatoarelor</h3>
+   <p>Pentru calcul, fiecare linie și fiecare transformator se înlocuiește cu un circuit simplu, numit <b>schemă echivalentă în π</b>: o impedanță „pe drum” (longitudinală) și câte o admitanță spre pământ la capete (transversale).</p>
+   <figure class="fig"><svg viewBox="0 0 520 150" role="img" aria-label="Schema echivalentă în pi a unei linii: impedanța Z la mijloc și câte o jumătate din admitanța Y la fiecare capăt"><g font-family="Barlow,sans-serif" font-size="14" stroke-width="2.5"><path d="M40 40H180M340 40H480" stroke="var(--ink)" fill="none"/><rect x="180" y="26" width="160" height="28" rx="4" fill="var(--pan)" stroke="#2f80ed"/><text x="260" y="45" text-anchor="middle" fill="#2f80ed" font-weight="700">Z = R + jX</text><path d="M110 40V70M410 40V70M110 98V118M410 98V118M96 118H124M100 124H120M104 130H116M396 118H424M400 124H420M404 130H416" stroke="var(--ink)" fill="none"/><path d="M96 70H124M96 78H124M96 90H124M96 98H124" stroke="none"/><rect x="98" y="70" width="24" height="28" fill="var(--pan)" stroke="#14b8a6"/><rect x="398" y="70" width="24" height="28" fill="var(--pan)" stroke="#14b8a6"/><text x="130" y="89" fill="#0f8a7e" font-weight="700">Y/2</text><text x="430" y="89" fill="#0f8a7e" font-weight="700">Y/2</text><circle cx="40" cy="40" r="5" fill="var(--ink)"/><circle cx="480" cy="40" r="5" fill="var(--ink)"/><text x="34" y="24" fill="var(--ink)">i</text><text x="476" y="24" fill="var(--ink)">k</text></g></svg><figcaption>Schema în π a unei linii între nodurile i și k.</figcaption></figure>
+   <div class="fx"><span class="eq">Z = (r<sub>0</sub> + j x<sub>0</sub>) · L &nbsp;&nbsp; Y = (g<sub>0</sub> + j b<sub>0</sub>) · L</span><small>r<sub>0</sub>, x<sub>0</sub> în Ω/km, g<sub>0</sub>, b<sub>0</sub> în S/km, L în km. La două linii în paralel (dublu circuit), Z se împarte la 2, iar Y se înmulțește cu 2. b<sub>0</sub> vine din capacitatea liniei; la liniile lungi de înaltă tensiune și la cabluri nu poate fi neglijată.</small></div>
+   <p>Pentru <b>transformator</b>, parametrii se calculează din datele de pe plăcuță: pierderile în scurtcircuit ΔP<sub>sc</sub>, tensiunea de scurtcircuit u<sub>sc</sub>, pierderile la mers în gol ΔP<sub>0</sub> și curentul de mers în gol i<sub>0</sub>, ultimele două în procente.</p>
+   <div class="fx"><span class="eq">R<sub>T</sub> = ΔP<sub>sc</sub> · U<sub>n</sub>² / S<sub>n</sub>² &nbsp;&nbsp; Z<sub>T</sub> = (u<sub>sc</sub>/100) · U<sub>n</sub>² / S<sub>n</sub></span><span class="eq">X<sub>T</sub> = √(Z<sub>T</sub>² − R<sub>T</sub>²)</span><span class="eq">G<sub>T</sub> = ΔP<sub>0</sub> / U<sub>n</sub>² &nbsp;&nbsp; Y<sub>T</sub> = (i<sub>0</sub>/100) · S<sub>n</sub> / U<sub>n</sub>²</span><span class="eq">B<sub>T</sub> = √(Y<sub>T</sub>² − G<sub>T</sub>²)</span><small>Prima linie (R, X) descrie înfășurările, a doua (G, B) miezul magnetic. U<sub>n</sub> e tensiunea părții la care raportezi parametrii (de obicei cea de sus).</small></div>
+   <div class="ex"><b>Exemplu: transformator 63 MVA, 121/22 kV, u<sub>sc</sub> = 12 %, ΔP<sub>sc</sub> = 260 kW</b>Raportat la 121 kV: Z<sub>T</sub> = (12/100) · 121² / 63 ≈ 27,9 Ω și R<sub>T</sub> = 0,26 · 121² / 63² ≈ 0,96 Ω, deci X<sub>T</sub> ≈ 27,9 Ω. Rezistența e mică față de reactanță, de aceea transformatoarele mari se comportă aproape ca o reactanță pură.</div>
+
+   <h3 id="t-dg">11. Producția distribuită</h3>
    <p>Panourile fotovoltaice de pe case și blocuri, parcurile eoliene și centralele mici sunt racordate direct în rețeaua de distribuție, aproape de consumatori. Când produc mai mult decât se consumă local, puterea curge <b>invers</b>, spre stație. În formula căderii de tensiune, P devine negativ, deci tensiunea <b>crește</b>.</p>
    <p>De aceea invertoarele fotovoltaice au protecție de supratensiune și se deconectează singure când tensiunea trece de limită. În ScadABC asta se întâmplă după 10 minute peste 110 % din tensiunea nominală.</p>
    <p>Centralele mari se folosesc diferit. Nucleara produce constant, la putere maximă (centrala de bază). Hidrocentralele pornesc repede și acoperă vârfurile de consum. Termocentralele cu cogenerare produc în același timp electricitate și căldură pentru oraș.</p>
 
-   <h3 id="t-calc">8. Cum se calculează regimul unei rețele</h3>
+   <h3 id="t-calc">12. Rețele radiale: metoda ascendent–descendent</h3>
    <p>„Calculul de regim” înseamnă aflarea tensiunilor în toate nodurile și a puterilor și curenților pe toate liniile, pentru un consum dat. În rețelele reale, buclate, se folosesc metode iterative precum Newton-Raphson. Pentru rețelele <b>radiale</b> (fiecare consumator are un singur drum spre sursă) există o metodă mai simplă, pe care o folosește ScadABC:</p>
-   <ol><li><b>Spre sursă:</b> pornind de la capetele rețelei, se adună puterile consumatorilor și ale producătorilor, plus pierderile, până la sursă.</li><li><b>Dinspre sursă:</b> pornind de la tensiunea sursei, se scade căderea de tensiune pe fiecare linie și transformator, până la capete.</li></ol>
+   <ol><li><b>Ascendent, spre sursă:</b> pornind de la capetele rețelei, se adună puterile consumatorilor și ale producătorilor, plus pierderile, până la sursă.</li><li><b>Descendent, dinspre sursă:</b> pornind de la tensiunea sursei, se scade căderea de tensiune pe fiecare linie și transformator, până la capete.</li></ol>
    <p>Pentru fiecare moment al zilei, consumul se ia dintr-un <b>profil de sarcină</b>: casele au vârf dimineața și mai ales seara, școlile și birourile ziua, fabricile în trei schimburi sunt aproape constante.</p>
 
-   <div class="part"><h2>Partea a II-a. Stații electrice</h2><p>Cum sunt construite stațiile și de ce arată schemele așa.</p></div>
+   <h3 id="t-bucl">13. Rețele buclate</h3>
+   <p>Când un consumator poate fi alimentat pe două drumuri, puterea se împarte între ele. Ca la apă în două țevi: mai multă trece pe drumul mai „ușor”, adică pe cel cu impedanța mai mică.</p>
+   <div class="fx"><span class="eq">S<sub>A</sub> = Σ S<sub>i</sub> · Z<sub>iB</sub> / Z<sub>AB</sub></span><small>Pentru o linie alimentată la ambele capete (A și B) cu aceeași tensiune: S<sub>A</sub> este puterea care intră pe la capătul A, S<sub>i</sub> sunt consumurile de pe linie, Z<sub>iB</sub> este impedanța de la consumatorul i până la capătul B, iar Z<sub>AB</sub> impedanța totală. Puterea de la B este restul: S<sub>B</sub> = Σ S<sub>i</sub> − S<sub>A</sub>.</small></div>
+   <p>Undeva pe linie există un consumator alimentat din ambele părți: <b>punctul de separație a puterilor</b>. Acolo tensiunea e cea mai mică. Dacă linia se deschide exact în acel punct, se obțin două rețele radiale cu aproape aceleași pierderi; de aceea acolo se alege de obicei punctul normal deschis.</p>
+   <p>Pentru rețele <b>complex buclate</b>, cu zeci sau mii de noduri, metoda asta nu mai merge de mână. Se scriu ecuațiile tuturor nodurilor deodată, cu ajutorul matricei admitanțelor nodale.</p>
 
-   <h3 id="t-st">9. Ce este o stație electrică</h3>
+   <h3 id="t-ynod">14. Matricea admitanțelor nodale</h3>
+   <p>O rețea oricât de mare se poate descrie printr-un singur tabel de numere, <b>matricea admitanțelor nodale</b> [Y]. Legătura dintre curenții injectați în noduri și tensiunile nodurilor devine o singură ecuație matriceală.</p>
+   <div class="fx"><span class="eq">[I] = [Y] · [U]</span><span class="eq">Y<sub>ii</sub> = Σ y<sub>ik</sub> + Σ y<sub>ik0</sub> &nbsp;&nbsp; Y<sub>ik</sub> = −y<sub>ik</sub></span><small>y<sub>ik</sub> = 1 / Z<sub>ik</sub> este admitanța laturii dintre nodurile i și k; y<sub>ik0</sub> sunt admitanțele transversale (spre pământ) de la capătul i. Pe diagonală se adună toate admitanțele legate la nod; în afara diagonalei se pune admitanța laturii, cu minus. Dacă două noduri nu sunt legate direct, termenul e 0.</small></div>
+   <div class="ex"><b>Exemplu: 4 noduri, linii doar cu reactanță</b>Dacă y<sub>12</sub> = y<sub>14</sub> = −j25 u.r. și y<sub>23</sub> = y<sub>34</sub> = −j20 u.r., atunci Y<sub>11</sub> = −j50, Y<sub>22</sub> = Y<sub>44</sub> = −j45, Y<sub>33</sub> = −j40, iar Y<sub>12</sub> = Y<sub>14</sub> = +j25, Y<sub>23</sub> = Y<sub>34</sub> = +j20. Y<sub>13</sub> = Y<sub>24</sub> = 0, pentru că nodurile nu sunt legate direct.</div>
+   <p>Matricea e <b>simetrică</b> și <b>rară</b>: într-o rețea reală, fiecare nod e legat doar cu câțiva vecini, deci majoritatea termenilor sunt zero. Calculatoarele profită de asta și rezolvă rapid rețele cu mii de noduri.</p>
+
+   <h3 id="t-nr">15. Calculul de regim: Newton-Raphson și metoda decuplată rapidă</h3>
+   <p>În rețelele reale nu se cunosc curenții, ci <b>puterile</b> consumate și produse. Ecuațiile devin neliniare și se rezolvă prin încercări succesive (iterații). Fiecare nod are două mărimi cunoscute și două de aflat:</p>
+   <table class="tbl"><thead><tr><th>Tip nod</th><th>Se cunosc</th><th>Se calculează</th></tr></thead><tbody>
+    <tr><td><b>PQ</b> (consumator)</td><td>P și Q</td><td>U și θ</td></tr>
+    <tr><td><b>PU</b> (generator)</td><td>P și U</td><td>Q și θ</td></tr>
+    <tr><td><b>Echilibru</b> (EC, slack)</td><td>U și θ = 0</td><td>P și Q</td></tr>
+   </tbody></table>
+   <p>Nodul de echilibru e de obicei un generator mare sau legătura cu sistemul: el „acoperă” diferența dintre producție, consum și pierderi, care nu se cunosc dinainte.</p>
+   <p><b>Metoda Newton-Raphson:</b> pornești cu toate tensiunile 1 u.r. și unghiurile 0. Calculezi puterile care ar rezulta, le compari cu cele impuse și obții abaterile ΔP și ΔQ. Cu ajutorul matricei derivatelor (jacobianul) afli cât trebuie corectate tensiunile și unghiurile, apoi repeți până când abaterile devin foarte mici (de exemplu sub 0,001 u.r.).</p>
+   <div class="fx"><span class="eq">[ΔP ; ΔQ] = [J] · [Δθ ; ΔU]</span><span class="eq">P<sub>i</sub> = U<sub>i</sub> Σ U<sub>k</sub> (G<sub>ik</sub> cos θ<sub>ik</sub> + B<sub>ik</sub> sin θ<sub>ik</sub>)</span><small>G<sub>ik</sub> și B<sub>ik</sub> sunt partea reală și cea imaginară din Y<sub>ik</sub>; θ<sub>ik</sub> = θ<sub>i</sub> − θ<sub>k</sub>. Metoda converge de obicei în 3–5 iterații.</small></div>
+   <p><b>Metoda decuplată rapidă</b> pornește de la o observație din practică: puterea activă depinde mai ales de <b>unghiuri</b>, iar puterea reactivă mai ales de <b>modulul tensiunilor</b>. Ecuațiile se separă în două probleme mai mici, cu matrice constante, calculate o singură dată:</p>
+   <div class="fx"><span class="eq">[B′] · [Δθ] = [ΔP / U]</span><span class="eq">[B″] · [ΔU] = [ΔQ / U]</span><small>B′ și B″ se obțin din partea imaginară a matricei admitanțelor nodale, cu semn schimbat. Metoda face mai multe iterații decât Newton-Raphson, dar fiecare e mult mai rapidă; de aceea se folosește în sistemele de conducere în timp real.</small></div>
+
+   <div class="part"><h2>Partea a II-a. Centrale și stații electrice</h2><p>De unde vine energia, cum sunt construite stațiile și de ce arată schemele așa.</p></div>
+
+   <h3 id="t-gen">16. Generatorul sincron</h3>
+   <p>Aproape toată energia din centralele clasice (termo, hidro, nucleare) vine din <b>generatoare sincrone</b>. Rotorul, un electromagnet alimentat în curent continuu (excitația), e rotit de turbină și induce tensiune în înfășurările statorului.</p>
+   <div class="fx"><span class="eq">n = 60 · f / p</span><small>n în rot/min, f = 50 Hz, p = numărul de perechi de poli. Rotorul se învârte exact sincron cu rețeaua, de aici numele.</small></div>
+   <ul>
+    <li><b>Turbogeneratoarele</b> (centrale termo și nucleare) au o pereche de poli și merg la 3000 rot/min. Sunt lungi și subțiri, cu axul orizontal.</li>
+    <li><b>Hidrogeneratoarele</b> au mulți poli și merg încet (de exemplu 40 de perechi → 75 rot/min). Au diametru mare și de obicei axul vertical.</li>
+   </ul>
+   <p>Generatorul sincron are două „butoane” independente:</p>
+   <ul>
+    <li>cât <b>abur sau apă</b> intră în turbină decide <b>puterea activă</b> P. Dacă producția scade sub consum, frecvența scade;</li>
+    <li>cât <b>curent de excitație</b> primește rotorul decide <b>puterea reactivă</b> Q și, prin ea, tensiunea. Supraexcitat, generatorul produce reactiv; subexcitat, absoarbe.</li>
+   </ul>
+   <p><b>Sincronizarea.</b> Înainte de a închide întrerupătorul generatorului, tensiunea lui trebuie să fie egală cu a rețelei, frecvența aproape egală, iar fazele în aceeași ordine și aliniate. Dacă închizi „pe nepotrivite”, apar curenți și cupluri foarte mari care pot distruge mașina. De aceea întrerupătorul se închide printr-un aparat de sincronizare.</p>
+
+   <h3 id="t-st">17. Ce este o stație electrică</h3>
    <p>O stație electrică este locul în care se întâlnesc mai multe linii și în care, de obicei, tensiunea se transformă de la un nivel la altul. După rol, stațiile pot fi:</p>
    <ul>
     <li><b>de transformare</b>: leagă rețele de tensiuni diferite, de exemplu 220/110 kV sau 110/20 kV (ca stația din Model stație);</li>
@@ -862,7 +940,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>La 110 kV și peste, aparatele stau de obicei <b>în aer liber</b>, pe stâlpi și cadre metalice. În orașe se folosesc și stații <b>capsulate în SF<sub>6</sub></b> (GIS), care ocupă de câteva ori mai puțin loc. La 20 kV, aparatele sunt montate în <b>celule metalice</b> închise, în interior.</p>
 
-   <h3 id="t-sch">10. Scheme de conexiuni ale barelor</h3>
+   <h3 id="t-sch">18. Scheme de conexiuni ale barelor</h3>
    <p>Felul în care sunt legate celulele la bare decide cât de sigură și cât de flexibilă e stația. Cele mai folosite scheme:</p>
    <table class="tbl"><thead><tr><th>Schemă</th><th>Avantaj</th><th>Dezavantaj</th></tr></thead><tbody>
     <tr><td><b>Bară simplă</b></td><td>simplă și ieftină</td><td>un defect pe bară oprește toată stația</td></tr>
@@ -874,7 +952,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </tbody></table>
    <p>În Model stație ai trei dintre ele: <b>dublu sistem de bare</b> la 220 kV, <b>dublu sistem cu bara 1 secționată</b> la 110 kV și <b>bară simplă</b> la 20 kV și la serviciile proprii.</p>
 
-   <h3 id="t-cel">11. Celulele stației</h3>
+   <h3 id="t-cel">19. Celulele stației</h3>
    <p>Fiecare circuit care intră în stație are celula lui, adică un ansamblu de aparate legat la bare. O celulă de linie tipică, pornind de la bare, are:</p>
    <ol>
     <li><b>separatoarele de bare</b> SB1 și SB2 (aleg pe ce bară lucrează celula);</li>
@@ -887,7 +965,17 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p>Pe lângă celulele de linie și de transformator, o stație are: <b>cupla transversală</b> (leagă bara 1 de bara 2), <b>cupla longitudinală</b> (leagă două secțiuni ale aceleiași bare), <b>celulele de măsură</b> (TT pe fiecare bară, de unde vine tensiunea barei) și celulele de <b>servicii proprii</b>.</p>
    <p><b>Cuțitele de legare la pământ</b> (după normativul PE 101) se montează pe toate liniile de înaltă tensiune și pe barele colectoare de 110 kV și peste. La 220 kV și peste, se pun pe fiecare porțiune dintre aparate: între separatoarele de bare și întrerupător, între întrerupător și separatorul de linie și după acesta.</p>
 
-   <h3 id="t-ech">12. Echipamente primare și secundare</h3>
+   <h3 id="t-tm">20. Transformatoarele de măsură</h3>
+   <p>Aparatele de măsură și protecțiile nu pot fi legate direct la 110 kV sau la 2000 A. Între ele și instalație stau <b>transformatoarele de măsură</b>, care coboară valorile la niveluri standard și separă galvanic circuitele de înaltă tensiune de cele din camera de comandă.</p>
+   <table class="tbl"><thead><tr><th></th><th>Transformator de curent (TC)</th><th>Transformator de tensiune (TT)</th></tr></thead><tbody>
+    <tr><td>Secundar standard</td><td>1 A sau 5 A</td><td>100 V (sau 100/√3 V)</td></tr>
+    <tr><td>Se leagă</td><td>în serie cu circuitul</td><td>între fază și pământ, sau între faze</td></tr>
+    <tr><td>Regula de aur</td><td>secundarul nu se lasă <b>niciodată deschis</b>: ar apărea o tensiune periculoasă</td><td>secundarul nu se scurtcircuitează</td></tr>
+    <tr><td>Exemplu</td><td>600/1 A</td><td>110 000/√3 / 100/√3 V</td></tr>
+   </tbody></table>
+   <p>Un TC are de obicei mai multe înfășurări secundare: una precisă pentru <b>contorizare</b> (clasă 0,2 sau 0,5) și altele pentru <b>protecții</b>, care trebuie să reproducă corect și curenții de scurtcircuit, de zeci de ori mai mari. Locul TC-urilor în celulă decide ce „vede” fiecare protecție, iar zonele protecțiilor vecine se suprapun puțin, ca să nu rămână nicio porțiune neprotejată.</p>
+
+   <h3 id="t-ech">21. Echipamente primare și secundare</h3>
    <p><b>Echipamentele primare</b> sunt cele prin care trece energia: bare, întrerupătoare (cu stingerea arcului în SF<sub>6</sub> sau în vid), separatoare, transformatoare de putere și de măsură, descărcătoare, bobine de compensare și baterii de condensatoare (pentru reglajul puterii reactive și al tensiunii).</p>
    <p><b>Echipamentele secundare</b> supraveghează și comandă: protecțiile, automatizările (RAR, reglajul automat de tensiune), contorizarea, sistemul SCADA. Ele sunt alimentate din <b>serviciile proprii</b>:</p>
    <ul>
@@ -895,19 +983,32 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
     <li><b>în curent continuu</b> (de obicei 220 V), dintr-o <b>baterie de acumulatoare</b>. Bateria ține în funcțiune protecțiile și comenzile chiar dacă stația rămâne fără tensiune alternativă. Fără ea, la un defect, întrerupătoarele nu ar mai putea fi comandate.</li>
    </ul>
 
-   <h3 id="t-scc">13. Curenți nominali și curenți de scurtcircuit</h3>
+   <h3 id="t-scc">22. Curenți nominali și curenți de scurtcircuit</h3>
    <p>Aparatele unei stații se aleg după doi curenți: cel <b>nominal</b>, pe care îl duc permanent, și cel de <b>scurtcircuit</b>, pe care întrerupătorul trebuie să-l poată rupe.</p>
    <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">I<sub>sc</sub> = S<sub>sc</sub> / (√3 · U<sub>n</sub>)</span><small>S<sub>sc</sub> e puterea de scurtcircuit în punctul respectiv, în MVA. Cu cât rețeaua din spate e mai „puternică”, cu atât S<sub>sc</sub> e mai mare. Pe plăcuța unui întrerupător scrie, de exemplu, 3150 A / 40 kA: curentul nominal și curentul de scurtcircuit pe care îl poate rupe.</small></div>
    <div class="ex"><b>Exemplu pe stația din model</b>Un AT de 200 MVA are I<sub>n</sub> ≈ 200 / (√3 · 220) ≈ 525 A pe 220 kV și ≈ 1050 A pe 110 kV. Dacă puterea de scurtcircuit pe barele de 220 kV e 8000 MVA, atunci I<sub>sc</sub> ≈ 8000 / (√3 · 220) ≈ 21 kA.</div>
-   <p>Transformatoarele limitează curentul de scurtcircuit. Un transformator lasă să treacă cel mult S<sub>n</sub> / u<sub>k</sub>, iar puterile „în serie” se combină ca rezistențele în paralel:</p>
-   <div class="fx"><span class="eq">S<sub>sc,T</sub> = S<sub>n</sub> / u<sub>k</sub></span><span class="eq">1 / S<sub>sc,110</sub> = 1 / S<sub>sc,220</sub> + 1 / S<sub>sc,T</sub></span><small>Exemplu: două AT de 200 MVA cu u<sub>k</sub> = 11 % în paralel dau 2 · 200 / 0,11 ≈ 3640 MVA. Cu 8000 MVA în spate, pe 110 kV rămân ≈ 2500 MVA, adică I<sub>sc</sub> ≈ 13 kA. De aceea aparatele de 110 kV au alt curent de rupere decât cele de 220 kV.</small></div>
+   <p>Transformatoarele limitează curentul de scurtcircuit. Un transformator lasă să treacă cel mult S<sub>n</sub> / (u<sub>k</sub>/100), iar puterile „în serie” se combină ca rezistențele în paralel:</p>
+   <div class="fx"><span class="eq">S<sub>sc,T</sub> = S<sub>n</sub> / (u<sub>k</sub>/100)</span><span class="eq">1 / S<sub>sc,110</sub> = 1 / S<sub>sc,220</sub> + 1 / S<sub>sc,T</sub></span><small>Exemplu: două AT de 200 MVA cu u<sub>k</sub> = 11 % în paralel dau 2 · 200 / (11/100) ≈ 3640 MVA. Cu 8000 MVA în spate, pe 110 kV rămân ≈ 2500 MVA, adică I<sub>sc</sub> ≈ 13 kA. De aceea aparatele de 110 kV au alt curent de rupere decât cele de 220 kV.</small></div>
 
-   <h3 id="t-norm">14. Schema normală de funcționare</h3>
+   <h3 id="t-norm">23. Schema normală de funcționare</h3>
    <p>Fiecare stație are o <b>schemă normală</b>, aprobată de dispecer: ce aparate sunt închise, pe ce bară e legată fiecare celulă, ce cuple sunt închise. Schemele oficiale ale stațiilor poartă chiar acest titlu, „Schema normală de funcționare”, cu perioada în care e valabilă. Orice abatere de la ea se face prin <b>manevre</b>, după o foaie de manevră care stabilește ordinea exactă a operațiilor (vezi „Ordinea manevrelor” mai jos). După terminarea lucrărilor, stația se readuce în schema normală. În Model stație, butonul „Schema normală” face exact asta.</p>
+
+   <h3 id="t-cen">24. Schemele centralelor și serviciile proprii</h3>
+   <p>Generatoarele mari se leagă la rețea în <b>schemă bloc</b>: fiecare generator are transformatorul lui ridicător (de exemplu 24/400 kV), legat direct, fără bare între ele. Bucata dintre generator și transformator e scurtă și foarte solicitată (zeci de kA), de aceea se evită acolo aparatele.</p>
+   <ul>
+    <li>Un <b>întrerupător de generator</b> între generator și transformator permite pornirea și oprirea grupului fără a deconecta transformatorul, iar serviciile proprii rămân alimentate din rețea.</li>
+    <li>Energia se evacuează printr-o <b>stație de evacuare</b>, la 110, 220 sau 400 kV, cu una din schemele de bare de mai sus.</li>
+   </ul>
+   <p><b>Serviciile proprii</b> sunt consumul centralei însăși: pompe de alimentare, ventilatoare, mori de cărbune, răcire. La o termocentrală pot ajunge la 5–10 % din puterea produsă. Fără ele, centrala se oprește în câteva secunde, de aceea au mereu:</p>
+   <ul>
+    <li>o cale de <b>alimentare normală</b>, de obicei de la bornele generatorului, printr-un transformator de servicii proprii de bloc (de exemplu 24/6 kV);</li>
+    <li>o cale de <b>rezervă</b>, din rețea, printr-un transformator de pornire–rezervă, care preia automat consumul dacă cea normală dispare;</li>
+    <li>la centralele nucleare, în plus, <b>grupuri Diesel</b> și baterii, care asigură oprirea în siguranță a reactorului chiar dacă se pierde orice altă sursă.</li>
+   </ul>
 
    <div class="part"><h2>Partea a III-a. SCADA</h2><p>Cum se supraveghează și se conduce rețeaua din dispecerat.</p></div>
 
-   <h3 id="t-scada">15. Ce este un sistem SCADA</h3>
+   <h3 id="t-scada">25. Ce este un sistem SCADA</h3>
    <p>SCADA (Supervisory Control And Data Acquisition) adună date din toată rețeaua într-un singur loc, le afișează operatorilor și le permite să dea comenzi de la distanță. Un sistem tipic are:</p>
    <ul>
     <li><b>Echipamente în stații:</b> RTU-uri (unități terminale) și relee numerice de protecție (IED). Acestea citesc măsurările și pozițiile aparatelor și execută comenzile.</li>
@@ -918,16 +1019,61 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>Informațiile se împart în trei categorii: <b>telemăsurări</b> (valori: U, I, P, Q), <b>telesemnalizări</b> (stări: întrerupător închis sau deschis, protecție acționată) și <b>telecomenzi</b> (comenzi: închide, deschide, schimbă plotul).</p>
 
-   <h3 id="t-ap">16. Aparatajul de comutație</h3>
+   <h3 id="t-ems">26. Ce face și ce nu face SCADA</h3>
+   <p>O idee importantă: <b>SCADA nu reglează nimic</b>. Supraveghează și achiziționează date și permite operatorului să dea comenzi. Reglajele și automatizările sunt făcute de alte echipamente, iar SCADA doar arată cum lucrează ele:</p>
+   <ul>
+    <li><b>Protecțiile numerice</b> (relee): decid singure, în milisecunde, să declanșeze un întrerupător. SCADA primește doar semnalizarea că au acționat.</li>
+    <li><b>Automatele programabile</b> (PLC) și regulatoarele: de exemplu reglajul automat de tensiune pe un transformator.</li>
+    <li><b>RTU</b> (unitatea terminală la distanță) sau <b>BCU</b> (unitatea de control a celulei): adună semnalele din stație și execută comenzile primite de la dispecer.</li>
+    <li><b>EMS / DMS</b> (sistem de management al energiei / al distribuției): programe care lucrează peste datele SCADA, cum ar fi calculul de regim, estimarea stării, previziunea consumului sau localizarea automată a defectelor.</li>
+   </ul>
+   <p>Semnalele cu care lucrează SCADA sunt de trei feluri: <b>intrări numerice</b> (stări: închis/deschis, protecție acționată), <b>intrări analogice</b> (măsurări: U, I, P, Q, temperatură) și <b>ieșiri</b> (comenzi: închide, deschide, schimbă plotul). Poziția unui întrerupător se citește de obicei pe <b>două contacte</b> (închis și deschis), ca să se poată detecta și o stare intermediară sau un fir întrerupt.</p>
+
+   <h3 id="t-com">27. Comunicația în SCADA</h3>
+   <p>Datele trebuie să ajungă de la senzori la RTU și de la stații la dispecer. Trebuie făcută diferența între <b>mediul fizic</b> (firele, fibra, radioul) și <b>protocol</b> (limba în care se vorbește pe acel mediu).</p>
+   <table class="tbl"><thead><tr><th>Mediu</th><th>Cum e</th><th>Unde se folosește</th></tr></thead><tbody>
+    <tr><td><b>RS-232</b></td><td>serial, punct la punct, viteză mică, distanțe scurte (câțiva metri)</td><td>legătura cu un singur aparat, configurare</td></tr>
+    <tr><td><b>RS-485</b></td><td>serial, multipunct: până la 32 de echipamente pe aceeași pereche de fire, până la ~1 km</td><td>contoare, traductoare, protocoale ca Modbus</td></tr>
+    <tr><td><b>Ethernet</b> (cupru sau fibră optică)</td><td>rapid, rețea de calculatoare</td><td>în stațiile moderne și între stații și dispecer</td></tr>
+   </tbody></table>
+   <p>Pe aceste medii rulează protocoale standard: <b>Modbus</b> (simplu, foarte răspândit), <b>IEC 60870-5-101/104</b> (între stații și dispecer), <b>IEC 61850</b> (în interiorul stațiilor digitale). „Protocolul RS-485” nu există: RS-485 e doar mediul, peste el poate rula Modbus sau altceva.</p>
+   <figure class="fig"><svg viewBox="0 0 660 170" role="img" aria-label="Topologii de comunicație: punct la punct, magistrală, stea și inel"><g font-family="Barlow,sans-serif" font-size="13" text-anchor="middle"><g stroke="#2f80ed" stroke-width="2.5" fill="none"><path d="M30 70H110"/><path d="M170 70H310M195 70V100M240 70V100M285 70V100"/><path d="M420 80L380 45M420 80L460 45M420 80L380 115M420 80L460 115"/><circle cx="580" cy="80" r="45"/></g><g fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"><circle cx="30" cy="70" r="9"/><circle cx="110" cy="70" r="9"/><circle cx="195" cy="104" r="8"/><circle cx="240" cy="104" r="8"/><circle cx="285" cy="104" r="8"/><rect x="410" y="70" width="20" height="20" fill="#2f80ed"/><circle cx="380" cy="45" r="8"/><circle cx="460" cy="45" r="8"/><circle cx="380" cy="115" r="8"/><circle cx="460" cy="115" r="8"/><circle cx="580" cy="35" r="8"/><circle cx="625" cy="80" r="8"/><circle cx="580" cy="125" r="8"/><circle cx="535" cy="80" r="8"/></g><g fill="var(--ink)" font-weight="700"><text x="70" y="150">punct la punct</text><text x="240" y="150">magistrală (bus)</text><text x="420" y="150">stea</text><text x="580" y="160">inel</text></g></g></svg><figcaption>Topologiile de bază. Inelul are un avantaj important: dacă se rupe o legătură, datele merg pe drumul invers.</figcaption></figure>
+   <p>Pentru siguranță, comunicațiile importante sunt <b>redundante</b>: două căi independente, de exemplu un inel de fibră optică, sau fibră plus radio. Legăturile prin internet se fac doar prin canale securizate.</p>
+
+   <h3 id="t-ceas">28. Ceasul de sistem și ștampila de timp</h3>
+   <p>La un defect, zeci de evenimente se petrec în câteva zecimi de secundă: o protecție pornește, alta declanșează, un întrerupător deschide, apoi altul. Ca să poată fi puse în ordinea corectă, fiecare eveniment primește o <b>ștampilă de timp</b>, cu precizie de milisecundă:</p>
+   <div class="fx"><span class="eq">2026-03-16 14:33:46.028</span><small>Data și ora, cu milisecundele după punct. Pentru măsurările analogice (U, I, P, Q) ajunge, de obicei, precizia de o secundă.</small></div>
+   <p>Problema: ceasurile din echipamente sunt ținute de un cristal de cuarț, care „fuge” puțin, cu câteva secunde pe zi. Dacă două stații au ceasuri decalate cu o secundă, ordinea evenimentelor devine greșită. De aceea toate ceasurile se <b>sincronizează</b>:</p>
+   <ul>
+    <li><b>prin GPS</b>: un receptor în stație primește ora exactă de la sateliți, precisă la nivel de microsecunde;</li>
+    <li><b>prin rețea</b>, cu protocolul <b>NTP</b> (precizie de ordinul milisecundelor) sau <b>PTP</b> (IEEE 1588, sub o microsecundă, folosit în stațiile IEC 61850);</li>
+    <li><b>prin intrări dedicate</b>: un semnal de impuls (de exemplu la fiecare minut) care „aduce la zero” secundele.</li>
+   </ul>
+   <p>Precizia foarte mare e necesară pentru <b>PMU</b> (unități de măsurare a fazorilor), care compară unghiul tensiunii în locuri aflate la sute de kilometri distanță.</p>
+
+   <h3 id="t-disp">29. Funcțiile SCADA la dispecer</h3>
+   <p>La nivelul centrului de dispecer, un sistem SCADA face câteva lucruri de bază:</p>
+   <ol>
+    <li><b>Achiziția de date</b> din stații, prin calculatoarele de comunicație (front-end), care vorbesc cu RTU-urile.</li>
+    <li><b>Prelucrarea datelor</b>: verifică dacă valorile sunt plauzibile (o tensiune de 300 kV pe o bară de 110 kV e o eroare, nu o realitate), compară cu limitele și generează alarme.</li>
+    <li><b>Jurnalul de evenimente</b>: tot ce se întâmplă, în ordine, cu ștampila de timp.</li>
+    <li><b>Înregistrările post factum</b>: la un defect, se salvează automat valorile dinainte și de după, ca analiza să poată fi făcută ulterior.</li>
+    <li><b>Datele istorice</b>: valorile se arhivează ani de zile, pentru rapoarte, statistici și prognoze.</li>
+    <li><b>Interfața cu operatorul</b>: scheme, liste de alarme, grafice, comenzi.</li>
+    <li><b>Schimbul de date</b> cu alte sisteme: cu alți dispeceri, cu piața de energie, cu sistemele de facturare.</li>
+   </ol>
+   <p>Fiecare valoare primită are și un <b>indicator de calitate</b>: validă, invalidă, veche (nu s-a mai actualizat), introdusă manual. Operatorul trebuie să știe nu doar ce valoare vede, ci și cât de mult se poate baza pe ea.</p>
+
+   <h3 id="t-ap">30. Aparatajul de comutație</h3>
    <table class="tbl"><thead><tr><th>Aparat</th><th>Ce face</th><th>Ce nu poate face</th></tr></thead><tbody>
     <tr><td><b>Întrerupătorul</b></td><td>Închide și deschide circuitul sub sarcină. Întrerupe și curenții de scurtcircuit, la comanda protecțiilor.</td><td>Nu oferă o separare vizibilă. Nu e suficient pentru lucrări în siguranță.</td></tr>
     <tr><td><b>Separatorul</b></td><td>Creează o întrerupere vizibilă, sigură, a circuitului.</td><td>Nu are voie să fie manevrat sub sarcină: s-ar forma un arc electric periculos.</td></tr>
     <tr><td><b>Separatorul de sarcină</b></td><td>Poate întrerupe curenți de sarcină normali.</td><td>Nu întrerupe curenți de scurtcircuit (de aceea se combină cu siguranțe fuzibile).</td></tr>
     <tr><td><b>Cuțitul de legare la pământ</b></td><td>Leagă la pământ porțiunea scoasă de sub tensiune, ca oamenii să poată lucra în siguranță.</td><td>Se închide doar după ce s-a verificat lipsa tensiunii.</td></tr>
    </tbody></table>
-   <figure class="fig"><svg viewBox="0 0 520 190" role="img" aria-label="Celula de linie: bară, separator de bară, întrerupător, separator de linie, cuțit de legare la pământ, linie"><g font-family="Barlow,sans-serif" font-size="13"><path d="M30 30H490" stroke="#2f80ed" stroke-width="6"/><text x="30" y="20" fill="var(--mut)">bara colectoare 20 kV</text><path d="M260 30V55M260 75V92M260 116V130M260 150V182" stroke="#2f80ed" stroke-width="3"/><path d="M260 55L274 73" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="55" r="3" fill="#2f80ed"/><text x="282" y="68" fill="var(--ink)">separator de bară</text><rect x="250" y="92" width="20" height="24" fill="#2f80ed"/><text x="282" y="109" fill="var(--ink)">întrerupător</text><path d="M260 130L274 148" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="130" r="3" fill="#2f80ed"/><text x="282" y="144" fill="var(--ink)">separator de linie</text><path d="M260 165H220V172M212 172H228M215 176H225M218 180H222" stroke="var(--mut)" stroke-width="2" fill="none"/><path d="M232 165L224 157" stroke="var(--mut)" stroke-width="2"/><text x="94" y="170" fill="var(--mut)">cuțit de legare la pământ</text><text x="282" y="180" fill="var(--ink)">spre linie</text></g></svg><figcaption>O celulă de linie dintr-o stație. În ScadABC, pentru simplitate, fiecare linie are doar întrerupătorul.</figcaption></figure>
+   <figure class="fig"><svg viewBox="0 0 520 190" role="img" aria-label="Celula de linie: bară, separator de bară, întrerupător, separator de linie, cuțit de legare la pământ, linie"><g font-family="Barlow,sans-serif" font-size="13"><path d="M30 30H490" stroke="#2f80ed" stroke-width="6"/><text x="30" y="20" fill="var(--mut)">bara colectoare 20 kV</text><path d="M260 30V55M260 75V92M260 116V130M260 150V182" stroke="#2f80ed" stroke-width="3"/><path d="M260 55L274 73" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="55" r="3" fill="#2f80ed"/><text x="282" y="68" fill="var(--ink)">separator de bară</text><rect x="250" y="92" width="20" height="24" fill="#2f80ed"/><text x="282" y="109" fill="var(--ink)">întrerupător</text><path d="M260 130L274 148" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="130" r="3" fill="#2f80ed"/><text x="282" y="144" fill="var(--ink)">separator de linie</text><path d="M260 165H220V172M212 172H228M215 176H225M218 180H222" stroke="var(--mut)" stroke-width="2" fill="none"/><path d="M232 165L224 157" stroke="var(--mut)" stroke-width="2"/><text x="206" y="170" fill="var(--mut)" text-anchor="end">cuțit de legare la pământ</text><text x="282" y="180" fill="var(--ink)">spre linie</text></g></svg><figcaption>O celulă de linie dintr-o stație. În ScadABC, pentru simplitate, fiecare linie are doar întrerupătorul.</figcaption></figure>
 
-   <h3 id="t-man">17. Ordinea manevrelor</h3>
+   <h3 id="t-man">31. Ordinea manevrelor</h3>
    <p>Pentru că separatorul nu poate întrerupe curentul, ordinea operațiilor contează:</p>
    <ul>
     <li><b>Scoatere de sub tensiune:</b> se deschide întâi <b>întrerupătorul</b>, apoi separatorul de linie și cel de bară. Se verifică lipsa tensiunii și abia apoi se închide cuțitul de legare la pământ.</li>
@@ -937,7 +1083,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>Pe schemă, starea aparatelor se arată prin simboluri: în ScadABC, <b>pătratul plin</b> înseamnă întrerupător închis, iar <b>pătratul gol</b> cu linie diagonală înseamnă deschis. Fiecare operator de rețea are convenții proprii de culori. Aici am folosit roșu pentru 110 kV, albastru pentru 20 kV, portocaliu pentru 0,4 kV și gri pentru porțiunile fără tensiune.</p>
 
-   <h3 id="t-prot">18. Protecțiile prin relee</h3>
+   <h3 id="t-prot">32. Protecțiile prin relee</h3>
    <p>Protecțiile detectează singure defectele și comandă deschiderea întrerupătoarelor în fracțiuni de secundă, fără să aștepte operatorul. Cele mai folosite (cu codul lor ANSI):</p>
    <table class="tbl"><thead><tr><th>Protecție</th><th>Ce detectează</th></tr></thead><tbody>
     <tr><td><b>Maximală de curent</b> (50/51)</td><td>Curent prea mare. Treapta rapidă (50) acționează instant la scurtcircuit; treapta temporizată (51) lasă timp suprasarcinilor scurte.</td></tr>
@@ -950,7 +1096,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p><b>Selectivitatea</b> înseamnă că la un defect declanșează doar întrerupătorul cel mai apropiat de el, ca să rămână fără tensiune o parte cât mai mică din rețea. Se obține prin trepte de curent și de timp diferite.</p>
    <div class="ex"><b>Protecțiile din ScadABC</b>Linii: instant peste 130 % din curentul admisibil și după 20 min între 100 și 130 %. Transformatoare: după 30 min peste 120 %. Fotovoltaice și centrale: deconectare după 10 min peste 110 % din tensiunea nominală. Valorile sunt alese ca să se vadă efectul în simulare, nu sunt reglaje reale.</div>
 
-   <h3 id="t-al">19. Alarme și evenimente</h3>
+   <h3 id="t-al">33. Alarme și evenimente</h3>
    <p>Orice depășire de limită sau schimbare de stare generează o <b>alarmă</b> sau un <b>eveniment</b>, cu marcă de timp exactă. În dispeceratele reale:</p>
    <ul>
     <li>alarmele au <b>priorități</b> (urgente, avertizări, informări) și culori diferite;</li>
@@ -959,7 +1105,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>În ScadABC alarmele roșii sunt urgente, iar cele galbene sunt avertizări. Jurnalul de evenimente păstrează alarmele, manevrele și acțiunile protecțiilor.</p>
 
-   <h3 id="t-op">20. Ce face operatorul la un defect</h3>
+   <h3 id="t-op">34. Ce face operatorul la un defect</h3>
    <ol>
     <li><b>Vede alarma</b> și ce întrerupător a declanșat.</li>
     <li><b>Identifică zona</b> cu defect, din protecțiile care au acționat și din jurnalul de evenimente.</li>
@@ -970,8 +1116,22 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ol>
    <p>Poți exersa exact acest flux cu butonul „Defecte…” din modelul de rețea sau din editor.</p>
 
-   <h3 id="t-gl">21. Glosar</h3>
+   <h3 id="t-gl">35. Glosar</h3>
    <div class="gl">
+    <div><b>Unități relative (u.r.)</b>Mărimi împărțite la o valoare de bază; tensiunile normale sunt în jur de 1.</div>
+    <div><b>Nod de echilibru</b>Nodul care preia diferența de putere în calculul de regim (U și θ cunoscute).</div>
+    <div><b>Jacobian</b>Matricea derivatelor puterilor după tensiuni și unghiuri, folosită în Newton-Raphson.</div>
+    <div><b>T<sub>PM</sub></b>Durata de utilizare a puterii maxime: energia împărțită la puterea maximă.</div>
+    <div><b>Timp de pierderi τ</b>Numărul de ore care, înmulțit cu pierderile la vârf, dă pierderile de energie.</div>
+    <div><b>Punct normal deschis</b>Locul unde o buclă e ținută deschisă ca rețeaua să funcționeze radial.</div>
+    <div><b>Schemă bloc</b>Generator legat direct de transformatorul lui ridicător.</div>
+    <div><b>Servicii proprii</b>Consumul centralei sau al stației însăși.</div>
+    <div><b>TC / TT</b>Transformatoare de curent / de tensiune, pentru măsură și protecții.</div>
+    <div><b>EMS / DMS</b>Programe de management al energiei / al distribuției, care lucrează peste datele SCADA.</div>
+    <div><b>BCU</b>Unitatea de control a celulei: un RTU dedicat unei singure celule.</div>
+    <div><b>Modbus, IEC 104, IEC 61850</b>Protocoale de comunicație folosite în SCADA.</div>
+    <div><b>Ștampilă de timp</b>Data și ora exactă (cu milisecunde) atașate fiecărui eveniment.</div>
+    <div><b>PMU</b>Unitate de măsurare a fazorilor, sincronizată prin GPS.</div>
     <div><b>Bară colectoare</b>Conductorul din stație la care se leagă toate plecările de același nivel de tensiune.</div>
     <div><b>Celulă</b>Ansamblul de aparate (separatoare, întrerupător, TC, TT) pentru o plecare dintr-o stație.</div>
     <div><b>Dispecerat</b>Centrul de unde se supraveghează și se conduce rețeaua.</div>

@@ -782,7 +782,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
 <main id="v-teo" hidden>
  <div class="wrap">
   <nav class="toc" aria-label="Chapters">
-   <button data-go="t-sen">The power system</button><button data-go="t-trif">Three-phase quantities</button><button data-go="t-du">Voltage drop</button><button data-go="t-pierd">Losses</button><button data-go="t-tr">The transformer</button><button data-go="t-lin">Lines and cables</button><button data-go="t-dg">Distributed generation</button><button data-go="t-calc">Load flow</button><button data-go="t-st">Substations</button><button data-go="t-sch">Busbar layouts</button><button data-go="t-cel">Bays</button><button data-go="t-ech">Equipment</button><button data-go="t-scc">Short circuit</button><button data-go="t-norm">Normal configuration</button><button data-go="t-scada">What SCADA is</button><button data-go="t-ap">Switching devices</button><button data-go="t-man">Switching</button><button data-go="t-prot">Protection</button><button data-go="t-al">Alarms</button><button data-go="t-op">During a fault</button><button data-go="t-gl">Glossary</button>
+   <button data-go="t-sen">The power system</button><button data-go="t-clas">Network types</button><button data-go="t-trif">Three-phase quantities</button><button data-go="t-ur">Per unit</button><button data-go="t-du">Voltage drop</button><button data-go="t-pierd">Losses</button><button data-go="t-cs">Load curve</button><button data-go="t-tr">The transformer</button><button data-go="t-lin">Lines and cables</button><button data-go="t-se">Equivalent circuits</button><button data-go="t-dg">Distributed generation</button><button data-go="t-calc">Radial networks</button><button data-go="t-bucl">Meshed networks</button><button data-go="t-ynod">Y matrix</button><button data-go="t-nr">Newton-Raphson</button><button data-go="t-gen">Synchronous generator</button><button data-go="t-st">Substations</button><button data-go="t-sch">Busbar layouts</button><button data-go="t-cel">Bays</button><button data-go="t-tm">CTs and VTs</button><button data-go="t-ech">Equipment</button><button data-go="t-scc">Short circuit</button><button data-go="t-norm">Normal configuration</button><button data-go="t-cen">Power plants</button><button data-go="t-scada">What SCADA is</button><button data-go="t-ems">SCADA, EMS, relays</button><button data-go="t-com">Communication</button><button data-go="t-ceas">System clock</button><button data-go="t-disp">Control centre functions</button><button data-go="t-ap">Switching devices</button><button data-go="t-man">Switching</button><button data-go="t-prot">Protection</button><button data-go="t-al">Alarms</button><button data-go="t-op">During a fault</button><button data-go="t-gl">Glossary</button>
   </nav>
   <div class="teo">
    <div class="part"><h2>Part I. Power networks</h2><p>The concepts and formulas that the simulator also uses.</p></div>
@@ -802,34 +802,65 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p><b>Why high voltages?</b> For the same power, a higher voltage means a lower current, and the losses depend on the square of the current.</p>
    <div class="ex"><b>Example: 10 MW carried at 20 kV and at 110 kV (cos φ = 0.9)</b>At 20 kV: I = 10 000 / (√3 · 20 · 0.9) ≈ 321 A. At 110 kV: I ≈ 58 A. Losses on the same line fall by a factor of (110/20)² ≈ 30.</div>
 
-   <h3 id="t-trif">2. Quantities in a three-phase network</h3>
+   <h3 id="t-clas">2. Network classification and configuration</h3>
+   <p>Power networks are classified by voltage, by role and by how they are interconnected:</p>
+   <table class="tbl"><thead><tr><th>Level</th><th>Typical voltages</th><th>Role</th></tr></thead><tbody>
+    <tr><td><b>Extra-high voltage</b></td><td>400 kV (750 kV)</td><td>long-distance transmission, interconnections between countries</td></tr>
+    <tr><td><b>High voltage</b></td><td>220 kV, 110 kV</td><td>transmission and sub-transmission, supplying cities and large customers</td></tr>
+    <tr><td><b>Medium voltage</b></td><td>20 kV (6, 10 kV)</td><td>distribution in towns and villages, down to the distribution transformers</td></tr>
+    <tr><td><b>Low voltage</b></td><td>0.4 kV (400/230 V)</td><td>supplying houses, blocks of flats, shops</td></tr>
+   </tbody></table>
+   <p>The <b>nominal voltage</b> U<sub>n</sub> is the “name” of the network (20 kV). The <b>operating voltage</b> is what is actually measured at a given point and time; it can be a little higher or lower. Equipment also has a <b>highest voltage</b> it is built for (for example 24 kV for a 20 kV network).</p>
+   <p>By configuration, networks can be:</p>
+   <ul>
+    <li><b>radial</b>: every customer has a single path to the source. Simple and cheap, but a fault cuts off everything “downstream” of it;</li>
+    <li><b>simply meshed</b>: a line fed from both ends, or a ring. After a fault, customers can be re-supplied via the other path;</li>
+    <li><b>complex meshed</b>: many nodes interconnected, like the 400 and 220 kV transmission grid. The most reliable, but also the hardest to calculate.</li>
+   </ul>
+   <p>In practice, medium-voltage networks are built as loops but operated <b>radially</b>: somewhere on the loop a disconnector or breaker is kept open (the normally open point) and is closed only when an area needs to be re-supplied.</p>
+
+   <h3 id="t-trif">3. Quantities in a three-phase network</h3>
    <p>Networks are three-phase. The voltage quoted for a network (20 kV, 0.4 kV) is the <b>line-to-line voltage</b>. The voltage between one phase and neutral is √3 times smaller.</p>
    <div class="fx"><span class="eq">U<sub>ph</sub> = U / √3 &nbsp;&nbsp;→&nbsp;&nbsp; 400 V / √3 ≈ 230 V</span><small>This is how the 400 V of the network relates to the 230 V at the socket.</small></div>
    <p>Power has three components: <b>active</b> P (kW), which does useful work; <b>reactive</b> Q (kvar), which builds the magnetic fields in motors and transformers; and <b>apparent</b> S (kVA), which equipment is sized for.</p>
    <div class="fx"><span class="eq">S = √3 · U · I</span><span class="eq">P = S · cos φ &nbsp;&nbsp; Q = S · sin φ</span><span class="eq">S² = P² + Q²</span><small>cos φ is the power factor. For ordinary loads it is about 0.9–0.95. If it is too low, the customer also pays for reactive energy.</small></div>
    <figure class="fig"><svg viewBox="0 0 360 170" role="img" aria-label="The power triangle"><g font-family="Barlow,sans-serif" font-size="15"><path d="M40 140H290V40Z" fill="light-dark(#e8f1fd,#1a2c40)" stroke="var(--ink)" stroke-width="2"/><path d="M40 140H290" stroke="#e5484d" stroke-width="4"/><path d="M290 140V40" stroke="#2f80ed" stroke-width="4"/><path d="M40 140L290 40" stroke="#14b8a6" stroke-width="4"/><text x="160" y="162" fill="#e5484d" font-weight="700">P (active)</text><text x="298" y="95" fill="#2f80ed" font-weight="700">Q</text><text x="120" y="88" fill="#0f8a7e" font-weight="700" transform="rotate(-21 140 90)">S (apparent)</text><path d="M90 140A50 50 0 0 0 86 122" fill="none" stroke="var(--ink)"/><text x="96" y="134" fill="var(--ink)">φ</text></g></svg><figcaption>The power triangle: the smaller the angle φ, the more of the apparent power is useful power.</figcaption></figure>
 
-   <h3 id="t-du">3. Voltage drop</h3>
+   <h3 id="t-ur">4. The per-unit system (p.u.)</h3>
+   <p>In a network with several voltage levels (400, 110, 20 kV), comparing values in volts and ohms is awkward. So calculations are done <b>per unit</b> (p.u.): every quantity is divided by a base value.</p>
+   <div class="fx"><span class="eq">x<sub>p.u.</sub> = x / x<sub>b</sub></span><span class="eq">I<sub>b</sub> = S<sub>b</sub> / (√3 · U<sub>b</sub>) &nbsp;&nbsp; Z<sub>b</sub> = U<sub>b</sub>² / S<sub>b</sub></span><small>Two base quantities are chosen: the power S<sub>b</sub> (usually 100 MVA, the same for the whole network) and the voltage U<sub>b</sub> (the nominal voltage of each level). The base current and impedance follow from them.</small></div>
+   <div class="ex"><b>Example</b>With S<sub>b</sub> = 100 MVA: at 110 kV, Z<sub>b</sub> = 110² / 100 = 121 Ω; at 20 kV, Z<sub>b</sub> = 4 Ω. A measured voltage of 115 kV means 115 / 110 ≈ 1.045 p.u., and 19.5 kV on a 20 kV network means 0.975 p.u.</div>
+   <p>The advantage: in p.u. all normal voltages are around 1, whatever the level, and transformers “disappear” from the calculation (their ratio becomes close to 1). Quantities given in percent are converted the same way: u<sub>k</sub> = 10 % means 10/100 = 0.1 p.u. on the transformer base.</p>
+
+   <h3 id="t-du">5. Voltage drop</h3>
    <p>The current flowing through a line meets the line's resistance R and reactance X. Part of the voltage is “lost” on the way, so at the end of the line the voltage is lower than at the start.</p>
    <div class="fx"><span class="eq">ΔU ≈ (P · R + Q · X) / U</span><span class="eq">R = r<sub>0</sub> · l &nbsp;&nbsp;&nbsp; X = x<sub>0</sub> · l</span><small>r<sub>0</sub>, x<sub>0</sub> in Ω/km, l in km. With P in kW, Q in kvar, R and X in Ω and U in kV, the result comes out in volts. This is the approximate formula used throughout ScadABC.</small></div>
    <div class="ex"><b>Example: the 20 kV line in the network model</b>12 km, r<sub>0</sub> = 0.42 Ω/km, x<sub>0</sub> = 0.38 Ω/km, so R ≈ 5 Ω and X ≈ 4.6 Ω. At 3 MW and 1.3 Mvar: ΔU ≈ (3000·5 + 1300·4.6)/20.5 ≈ 1020 V, about 5 % of 20 kV.</div>
    <p><b>Permitted limits.</b> The European standard EN 50160 requires the voltage in low- and medium-voltage networks to stay within <b>±10 %</b> of nominal (for 95 % of the 10-minute averages over a week). At 400 V this means 360–440 V line-to-line, or about 207–253 V line-to-neutral.</p>
    <figure class="fig"><svg viewBox="0 0 620 210" role="img" aria-label="Voltage profile along a line, with and without solar PV"><g font-family="Barlow,sans-serif" font-size="13"><path d="M50 30V180H600" stroke="var(--ink)" fill="none"/><path d="M50 50H600M50 160H600" stroke="#e5484d" stroke-dasharray="6 5"/><text x="54" y="45" fill="#e5484d">+10 %</text><text x="54" y="175" fill="#e5484d">−10 %</text><path d="M50 105H600" stroke="var(--line)"/><text x="10" y="109" fill="var(--mut)">Un</text><path d="M50 90C200 105 400 135 600 150" stroke="#2f80ed" stroke-width="3" fill="none"/><path d="M50 90C200 80 400 62 600 44" stroke="#14b8a6" stroke-width="3" fill="none"/><text x="470" y="142" fill="#2f80ed" font-weight="700">evening, high load</text><text x="440" y="48" fill="#0f8a7e" font-weight="700">noon, PV injecting</text><text x="44" y="198" fill="var(--mut)">substation</text><text x="530" y="198" fill="var(--mut)">end of line</text></g></svg><figcaption>Along the line, the voltage falls when the network supplies loads. When solar PV injects more than is consumed locally, the voltage rises and can exceed the upper limit.</figcaption></figure>
 
-   <h3 id="t-pierd">4. Power losses</h3>
+   <h3 id="t-pierd">6. Power losses</h3>
    <p>In any conductor, current produces heat. This is lost power, which still has to be generated by power plants.</p>
-   <div class="fx"><span class="eq">ΔP<sub>line</sub> = 3 · I² · R</span><span class="eq">ΔP<sub>trafo</sub> = P<sub>0</sub> + P<sub>k</sub> · (S / S<sub>n</sub>)²</span><small>P<sub>0</sub> are the iron losses (magnetic core): constant as long as the transformer is energised. P<sub>k</sub> are the copper losses (windings): they grow with the square of the loading. In ScadABC: P<sub>0</sub> = 0.15 % · S<sub>n</sub> and P<sub>k</sub> = 1 % · S<sub>n</sub>.</small></div>
+   <div class="fx"><span class="eq">ΔP<sub>line</sub> = 3 · I² · R</span><span class="eq">ΔP<sub>trafo</sub> = P<sub>0</sub> + P<sub>k</sub> · (S / S<sub>n</sub>)²</span><small>P<sub>0</sub> are the iron losses (magnetic core): constant as long as the transformer is energised. P<sub>k</sub> are the copper losses (windings): they grow with the square of the loading. In ScadABC: P<sub>0</sub> = (0.15/100) · S<sub>n</sub> and P<sub>k</sub> = (1/100) · S<sub>n</sub>.</small></div>
    <p><b>The power balance</b> must close at every moment. What enters the network equals what is consumed plus what is lost:</p>
    <div class="fx"><span class="eq">P<sub>from grid</sub> + P<sub>generators</sub></span><span class="eq">= P<sub>load</sub> + P<sub>losses</sub></span><small>This is exactly what the “Power balance” box in the editor shows. If local generators produce more, P<sub>from grid</sub> becomes negative: the network sends energy back to the grid.</small></div>
 
-   <h3 id="t-tr">5. The transformer</h3>
+   <h3 id="t-cs">7. The load curve and energy losses</h3>
+   <p>Consumption is not constant: it peaks in the evening, falls at night and changes with the seasons. The graph of power over time is the <b>load curve</b>. Several indicators used for sizing the network are calculated from it:</p>
+   <figure class="fig"><svg viewBox="0 0 620 200" role="img" aria-label="Daily load curve with peak power, average power and the utilisation time of peak load"><g font-family="Barlow,sans-serif" font-size="13"><path d="M50 20V170H600" stroke="var(--ink)" fill="none"/><path d="M50 120C110 130 150 125 190 85C230 70 300 90 360 80C420 70 460 35 500 32C540 30 570 90 600 110" stroke="#2f80ed" stroke-width="3" fill="none"/><path d="M50 32H600" stroke="#e5484d" stroke-dasharray="6 5"/><text x="56" y="27" fill="#e5484d">P<tspan baseline-shift="sub" font-size="10">M</tspan> (peak)</text><path d="M50 84H600" stroke="#14b8a6" stroke-dasharray="6 5"/><text x="56" y="79" fill="#0f8a7e">P<tspan baseline-shift="sub" font-size="10">avg</tspan></text><rect x="50" y="32" width="330" height="138" fill="#f2994a" opacity=".16"/><text x="215" y="160" text-anchor="middle" fill="#c06a1f">T<tspan baseline-shift="sub" font-size="10">PM</tspan> = W / P<tspan baseline-shift="sub" font-size="10">M</tspan></text><text x="44" y="188" fill="var(--mut)">0 h</text><text x="580" y="188" fill="var(--mut)">24 h</text></g></svg><figcaption>The area under the curve is the energy W. The orange rectangle has the same area: the number of hours the customer would have to run at peak power to use the same energy.</figcaption></figure>
+   <div class="fx"><span class="eq">W = ∫ P dt &nbsp;&nbsp; P<sub>avg</sub> = W / T</span><span class="eq">T<sub>PM</sub> = W / P<sub>M</sub> &nbsp;&nbsp; k<sub>u</sub> = T<sub>PM</sub> / T</span><small>W is the energy over the period T. P<sub>M</sub> is the peak power (the highest 15–60-minute average). T<sub>PM</sub> is the utilisation time of peak load, and k<sub>u</sub> the load factor: the closer to 1, the “flatter” the consumption.</small></div>
+   <p><b>Energy losses</b> cannot simply be calculated as ΔP · T, because losses depend on the square of the current, which keeps changing. Instead the <b>loss time</b> τ is used: the number of hours at peak load that would lose the same energy.</p>
+   <div class="fx"><span class="eq">ΔW = ΔP<sub>M</sub> · τ</span><span class="eq">τ ≈ (0.124 + T<sub>PM</sub> / 10 000)² · 8760 h</span><small>ΔP<sub>M</sub> are the power losses at peak load. The second relation is a widely used empirical formula, for one year (8760 h). For transformers the iron losses are added, which exist whenever the transformer is energised: ΔW<sub>fe</sub> = P<sub>0</sub> · T.</small></div>
+   <div class="ex"><b>Example</b>A customer has T<sub>PM</sub> = 5000 h/year. Then τ ≈ (0.124 + 0.5)² · 8760 ≈ 3410 h. If the line loses 20 kW at peak, about 20 · 3410 ≈ 68 MWh are lost per year.</div>
+
+   <h3 id="t-tr">8. The transformer</h3>
    <p>A transformer changes the voltage level while keeping (almost) the same power. Its main data are the rated power S<sub>n</sub>, the voltage ratio (110/20 kV, 20/0.4 kV) and the short-circuit voltage u<sub>k</sub>.</p>
-   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">X<sub>T</sub> ≈ u<sub>k</sub> · U<sub>n</sub>² / S<sub>n</sub> &nbsp;&nbsp;&nbsp; R<sub>T</sub> ≈ u<sub>r</sub> · U<sub>n</sub>² / S<sub>n</sub></span><small>u<sub>k</sub> is about 4–6 % for distribution transformers and 10–12 % for substation transformers. The higher u<sub>k</sub>, the better the transformer limits the short-circuit current, but its voltage drop is also larger.</small></div>
+   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">Z<sub>T</sub> = (u<sub>k</sub>/100) · U<sub>n</sub>² / S<sub>n</sub> &nbsp;&nbsp;&nbsp; R<sub>T</sub> = ΔP<sub>k</sub> · U<sub>n</sub>² / S<sub>n</sub>²</span><small>u<sub>k</sub> is about 4–6 % for distribution transformers and 10–12 % for substation transformers. The higher u<sub>k</sub>, the better the transformer limits the short-circuit current, but its voltage drop is also larger.</small></div>
    <div class="ex"><b>Example: a 630 kVA distribution transformer</b>On the 0.4 kV side: I<sub>n</sub> = 630 / (√3 · 0.4) ≈ 909 A. That is why the connection between the transformer and the 0.4 kV busbar uses several cables in parallel.</div>
    <p><b>Taps</b> are connection points on the winding that slightly change the voltage ratio, to bring the voltage close to nominal. 110/20 kV substation transformers usually have an on-load tap changer with many small steps (in the simulator, ±8 steps of 1.25 %). 20/0.4 kV transformers usually have ±2 × 2.5 %, changed only with the transformer de-energised.</p>
    <p>Normal loading is below 100 %. Above that the transformer heats up, and prolonged overload shortens the life of its insulation.</p>
 
-   <h3 id="t-lin">6. Overhead lines and cables</h3>
+   <h3 id="t-lin">9. Overhead lines and cables</h3>
    <p>The resistance of a conductor depends on the material and the cross-section. A larger cross-section means lower resistance and a higher current rating.</p>
    <div class="fx"><span class="eq">R = ρ · l / S</span><small>ρ ≈ 0.0283 Ω·mm²/m for aluminium and 0.0175 for copper, at 20 °C. The hotter the conductor, the higher its resistance.</small></div>
    <table class="tbl"><thead><tr><th></th><th>Overhead line (OHL)</th><th>Underground cable</th></tr></thead><tbody>
@@ -840,19 +871,66 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </tbody></table>
    <p><b>The current rating</b> (ampacity) is the maximum current at which the conductor does not heat up beyond its permitted temperature. It depends on the cross-section, the material and how it is installed (in air, in the ground, how many cables lie side by side). In the editor you only choose the current rating, and R and X are taken from a table of standard cross-sections.</p>
 
-   <h3 id="t-dg">7. Distributed generation</h3>
+   <h3 id="t-se">10. Equivalent circuits of lines and transformers</h3>
+   <p>For calculations, every line and every transformer is replaced by a simple circuit, the <b>π equivalent</b>: one impedance “along the way” (series) and an admittance to earth at each end (shunt).</p>
+   <figure class="fig"><svg viewBox="0 0 520 150" role="img" aria-label="Pi equivalent circuit of a line: impedance Z in the middle and half of the admittance Y at each end"><g font-family="Barlow,sans-serif" font-size="14" stroke-width="2.5"><path d="M40 40H180M340 40H480" stroke="var(--ink)" fill="none"/><rect x="180" y="26" width="160" height="28" rx="4" fill="var(--pan)" stroke="#2f80ed"/><text x="260" y="45" text-anchor="middle" fill="#2f80ed" font-weight="700">Z = R + jX</text><path d="M110 40V70M410 40V70M110 98V118M410 98V118M96 118H124M100 124H120M104 130H116M396 118H424M400 124H420M404 130H416" stroke="var(--ink)" fill="none"/><rect x="98" y="70" width="24" height="28" fill="var(--pan)" stroke="#14b8a6"/><rect x="398" y="70" width="24" height="28" fill="var(--pan)" stroke="#14b8a6"/><text x="130" y="89" fill="#0f8a7e" font-weight="700">Y/2</text><text x="430" y="89" fill="#0f8a7e" font-weight="700">Y/2</text><circle cx="40" cy="40" r="5" fill="var(--ink)"/><circle cx="480" cy="40" r="5" fill="var(--ink)"/><text x="34" y="24" fill="var(--ink)">i</text><text x="476" y="24" fill="var(--ink)">k</text></g></svg><figcaption>The π equivalent of a line between nodes i and k.</figcaption></figure>
+   <div class="fx"><span class="eq">Z = (r<sub>0</sub> + j x<sub>0</sub>) · L &nbsp;&nbsp; Y = (g<sub>0</sub> + j b<sub>0</sub>) · L</span><small>r<sub>0</sub>, x<sub>0</sub> in Ω/km, g<sub>0</sub>, b<sub>0</sub> in S/km, L in km. For two lines in parallel (double circuit), Z is divided by 2 and Y multiplied by 2. b<sub>0</sub> comes from the line capacitance; on long high-voltage lines and on cables it cannot be neglected.</small></div>
+   <p>For a <b>transformer</b>, the parameters come from its rating plate: the short-circuit losses ΔP<sub>sc</sub>, the short-circuit voltage u<sub>sc</sub>, the no-load losses ΔP<sub>0</sub> and the no-load current i<sub>0</sub>, the last two in percent.</p>
+   <div class="fx"><span class="eq">R<sub>T</sub> = ΔP<sub>sc</sub> · U<sub>n</sub>² / S<sub>n</sub>² &nbsp;&nbsp; Z<sub>T</sub> = (u<sub>sc</sub>/100) · U<sub>n</sub>² / S<sub>n</sub></span><span class="eq">X<sub>T</sub> = √(Z<sub>T</sub>² − R<sub>T</sub>²)</span><span class="eq">G<sub>T</sub> = ΔP<sub>0</sub> / U<sub>n</sub>² &nbsp;&nbsp; Y<sub>T</sub> = (i<sub>0</sub>/100) · S<sub>n</sub> / U<sub>n</sub>²</span><span class="eq">B<sub>T</sub> = √(Y<sub>T</sub>² − G<sub>T</sub>²)</span><small>The first line (R, X) describes the windings, the second (G, B) the magnetic core. U<sub>n</sub> is the voltage of the side the parameters are referred to (usually the upper one).</small></div>
+   <div class="ex"><b>Example: 63 MVA transformer, 121/22 kV, u<sub>sc</sub> = 12 %, ΔP<sub>sc</sub> = 260 kW</b>Referred to 121 kV: Z<sub>T</sub> = (12/100) · 121² / 63 ≈ 27.9 Ω and R<sub>T</sub> = 0.26 · 121² / 63² ≈ 0.96 Ω, so X<sub>T</sub> ≈ 27.9 Ω. The resistance is tiny compared to the reactance, which is why large transformers behave almost like a pure reactance.</div>
+
+   <h3 id="t-dg">11. Distributed generation</h3>
    <p>Solar panels on houses and blocks, wind farms and small plants are connected directly to the distribution network, close to the loads. When they produce more than is consumed locally, power flows <b>in reverse</b>, towards the substation. In the voltage-drop formula P becomes negative, so the voltage <b>rises</b>.</p>
    <p>That is why PV inverters have overvoltage protection and disconnect themselves when the voltage exceeds the limit. In ScadABC this happens after 10 minutes above 110 % of the nominal voltage.</p>
    <p>Large plants are used differently. Nuclear plants produce constantly at full power (base load). Hydro plants start quickly and cover load peaks. Combined heat and power (CHP) plants produce electricity and heat for the city at the same time.</p>
 
-   <h3 id="t-calc">8. How the state of a network is calculated</h3>
+   <h3 id="t-calc">12. Radial networks: the backward–forward sweep</h3>
    <p>A “load flow” calculation finds the voltages at all nodes and the powers and currents on all lines, for a given load. In real, meshed networks, iterative methods such as Newton-Raphson are used. For <b>radial</b> networks (every load has only one path to the source) there is a simpler method, which ScadABC uses:</p>
-   <ol><li><b>Towards the source:</b> starting from the ends of the network, the powers of loads and generators, plus losses, are added up all the way to the source.</li><li><b>From the source:</b> starting from the source voltage, the voltage drop on each line and transformer is subtracted, all the way to the ends.</li></ol>
+   <ol><li><b>Backward, towards the source:</b> starting from the ends of the network, the powers of loads and generators, plus losses, are added up all the way to the source.</li><li><b>Forward, from the source:</b> starting from the source voltage, the voltage drop on each line and transformer is subtracted, all the way to the ends.</li></ol>
    <p>For every moment of the day, the load is taken from a <b>load profile</b>: houses peak in the morning and especially in the evening, schools and offices during the day, and three-shift factories are almost constant.</p>
 
-   <div class="part"><h2>Part II. Substations</h2><p>How substations are built and why the diagrams look the way they do.</p></div>
+   <h3 id="t-bucl">13. Meshed networks</h3>
+   <p>When a load can be supplied by two paths, the power splits between them. Like water in two pipes: more flows through the “easier” path, the one with the lower impedance.</p>
+   <div class="fx"><span class="eq">S<sub>A</sub> = Σ S<sub>i</sub> · Z<sub>iB</sub> / Z<sub>AB</sub></span><small>For a line fed from both ends (A and B) at the same voltage: S<sub>A</sub> is the power entering at end A, S<sub>i</sub> are the loads along the line, Z<sub>iB</sub> is the impedance from load i to end B, and Z<sub>AB</sub> the total impedance. The power from B is the rest: S<sub>B</sub> = Σ S<sub>i</sub> − S<sub>A</sub>.</small></div>
+   <p>Somewhere on the line there is a load supplied from both sides: the <b>power split point</b>. The voltage is lowest there. If the line is opened exactly at that point, you get two radial networks with almost the same losses; that is why the normally open point is usually chosen there.</p>
+   <p>For <b>complex meshed</b> networks, with tens or thousands of nodes, this method no longer works by hand. The equations of all nodes are written at once, using the nodal admittance matrix.</p>
 
-   <h3 id="t-st">9. What a substation is</h3>
+   <h3 id="t-ynod">14. The nodal admittance matrix</h3>
+   <p>A network of any size can be described by a single table of numbers, the <b>nodal admittance matrix</b> [Y]. The relation between the currents injected at the nodes and the node voltages becomes one matrix equation.</p>
+   <div class="fx"><span class="eq">[I] = [Y] · [U]</span><span class="eq">Y<sub>ii</sub> = Σ y<sub>ik</sub> + Σ y<sub>ik0</sub> &nbsp;&nbsp; Y<sub>ik</sub> = −y<sub>ik</sub></span><small>y<sub>ik</sub> = 1 / Z<sub>ik</sub> is the admittance of the branch between nodes i and k; y<sub>ik0</sub> are the shunt admittances (to earth) at end i. On the diagonal, all admittances connected to the node are added up; off the diagonal goes the branch admittance, with a minus sign. If two nodes are not directly connected, the term is 0.</small></div>
+   <div class="ex"><b>Example: 4 nodes, lines with reactance only</b>If y<sub>12</sub> = y<sub>14</sub> = −j25 p.u. and y<sub>23</sub> = y<sub>34</sub> = −j20 p.u., then Y<sub>11</sub> = −j50, Y<sub>22</sub> = Y<sub>44</sub> = −j45, Y<sub>33</sub> = −j40, and Y<sub>12</sub> = Y<sub>14</sub> = +j25, Y<sub>23</sub> = Y<sub>34</sub> = +j20. Y<sub>13</sub> = Y<sub>24</sub> = 0, because those nodes are not directly connected.</div>
+   <p>The matrix is <b>symmetric</b> and <b>sparse</b>: in a real network each node connects to only a few neighbours, so most terms are zero. Computers take advantage of this and solve networks with thousands of nodes quickly.</p>
+
+   <h3 id="t-nr">15. Load flow: Newton-Raphson and the fast decoupled method</h3>
+   <p>In real networks the currents are not known, only the <b>powers</b> consumed and generated. The equations become non-linear and are solved by successive approximations (iterations). Every node has two known quantities and two to be found:</p>
+   <table class="tbl"><thead><tr><th>Node type</th><th>Known</th><th>Calculated</th></tr></thead><tbody>
+    <tr><td><b>PQ</b> (load)</td><td>P and Q</td><td>U and θ</td></tr>
+    <tr><td><b>PV</b> (generator)</td><td>P and U</td><td>Q and θ</td></tr>
+    <tr><td><b>Slack</b> (reference)</td><td>U and θ = 0</td><td>P and Q</td></tr>
+   </tbody></table>
+   <p>The slack node is usually a large generator or the connection to the wider grid: it “covers” the difference between generation, load and losses, which are not known in advance.</p>
+   <p><b>Newton-Raphson method:</b> start with all voltages at 1 p.u. and all angles at 0. Calculate the powers that would result, compare them with the specified ones and get the mismatches ΔP and ΔQ. Using the matrix of derivatives (the Jacobian), find how much the voltages and angles must be corrected, then repeat until the mismatches are very small (for example below 0.001 p.u.).</p>
+   <div class="fx"><span class="eq">[ΔP ; ΔQ] = [J] · [Δθ ; ΔU]</span><span class="eq">P<sub>i</sub> = U<sub>i</sub> Σ U<sub>k</sub> (G<sub>ik</sub> cos θ<sub>ik</sub> + B<sub>ik</sub> sin θ<sub>ik</sub>)</span><small>G<sub>ik</sub> and B<sub>ik</sub> are the real and imaginary parts of Y<sub>ik</sub>; θ<sub>ik</sub> = θ<sub>i</sub> − θ<sub>k</sub>. The method usually converges in 3–5 iterations.</small></div>
+   <p>The <b>fast decoupled method</b> starts from a practical observation: active power depends mainly on the <b>angles</b>, and reactive power mainly on the <b>voltage magnitudes</b>. The equations split into two smaller problems, with constant matrices calculated only once:</p>
+   <div class="fx"><span class="eq">[B′] · [Δθ] = [ΔP / U]</span><span class="eq">[B″] · [ΔU] = [ΔQ / U]</span><small>B′ and B″ are obtained from the imaginary part of the nodal admittance matrix, with the sign changed. The method needs more iterations than Newton-Raphson, but each one is much faster; that is why it is used in real-time control systems.</small></div>
+
+   <div class="part"><h2>Part II. Power plants and substations</h2><p>Where the energy comes from, how substations are built and why the diagrams look the way they do.</p></div>
+
+   <h3 id="t-gen">16. The synchronous generator</h3>
+   <p>Almost all the energy from conventional power plants (thermal, hydro, nuclear) comes from <b>synchronous generators</b>. The rotor, an electromagnet fed with direct current (the excitation), is turned by the turbine and induces a voltage in the stator windings.</p>
+   <div class="fx"><span class="eq">n = 60 · f / p</span><small>n in rpm, f = 50 Hz, p = number of pole pairs. The rotor turns exactly in step with the grid, hence the name.</small></div>
+   <ul>
+    <li><b>Turbo-generators</b> (thermal and nuclear plants) have one pole pair and run at 3000 rpm. They are long and slim, with a horizontal shaft.</li>
+    <li><b>Hydro-generators</b> have many poles and run slowly (for example 40 pole pairs → 75 rpm). They have a large diameter and usually a vertical shaft.</li>
+   </ul>
+   <p>A synchronous generator has two independent “knobs”:</p>
+   <ul>
+    <li>how much <b>steam or water</b> enters the turbine decides the <b>active power</b> P. If generation falls below consumption, the frequency drops;</li>
+    <li>how much <b>excitation current</b> the rotor gets decides the <b>reactive power</b> Q and, through it, the voltage. Over-excited, the generator produces reactive power; under-excited, it absorbs it.</li>
+   </ul>
+   <p><b>Synchronising.</b> Before the generator breaker is closed, its voltage must equal the grid voltage, its frequency must be almost equal, and the phases must be in the same sequence and aligned. Closing “out of step” causes very large currents and torques that can destroy the machine. That is why the breaker is closed through a synchronising device.</p>
+
+   <h3 id="t-st">17. What a substation is</h3>
    <p>A substation is the place where several lines meet and where the voltage is usually transformed from one level to another. By role, substations can be:</p>
    <ul>
     <li><b>transformer substations</b>: they connect networks of different voltages, for example 220/110 kV or 110/20 kV (like the one in Substation model);</li>
@@ -862,7 +940,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>At 110 kV and above, the equipment usually stands <b>outdoors</b> (air-insulated, AIS), on steel structures. In cities, <b>SF<sub>6</sub> gas-insulated</b> substations (GIS) are also used, which take several times less space. At 20 kV, the equipment is mounted in enclosed <b>metal-clad switchgear</b>, indoors.</p>
 
-   <h3 id="t-sch">10. Busbar layouts</h3>
+   <h3 id="t-sch">18. Busbar layouts</h3>
    <p>The way bays are connected to the busbars decides how reliable and how flexible a substation is. The most common layouts:</p>
    <table class="tbl"><thead><tr><th>Layout</th><th>Advantage</th><th>Disadvantage</th></tr></thead><tbody>
     <tr><td><b>Single busbar</b></td><td>simple and cheap</td><td>a busbar fault stops the whole substation</td></tr>
@@ -874,7 +952,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </tbody></table>
    <p>Substation model has three of them: <b>double busbar</b> at 220 kV, <b>double busbar with bus 1 sectionalised</b> at 110 kV, and <b>single busbar</b> at 20 kV and for auxiliary supplies.</p>
 
-   <h3 id="t-cel">11. Substation bays</h3>
+   <h3 id="t-cel">19. Substation bays</h3>
    <p>Every circuit entering the substation has its own bay, a set of devices connected to the busbars. A typical line bay, starting from the busbars, has:</p>
    <ol>
     <li>the <b>busbar disconnectors</b> SB1 and SB2 (they choose which busbar the bay works on);</li>
@@ -887,7 +965,17 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p>Besides line and transformer bays, a substation has: the <b>bus coupler</b> (connects bus 1 with bus 2), the <b>bus section coupler</b> (connects two sections of the same busbar), the <b>metering bays</b> (a VT on each busbar, where the busbar voltage comes from) and the <b>auxiliary supply</b> bays.</p>
    <p><b>Earthing switches</b> are fitted on all high-voltage lines and on busbars of 110 kV and above. At 220 kV and above, they are placed on every section between devices: between the busbar disconnectors and the breaker, between the breaker and the line disconnector, and after it. (The model follows the Romanian standard PE 101; other European utilities use very similar rules.)</p>
 
-   <h3 id="t-ech">12. Primary and secondary equipment</h3>
+   <h3 id="t-tm">20. Instrument transformers</h3>
+   <p>Meters and protection relays cannot be connected directly to 110 kV or to 2000 A. Between them and the installation stand <b>instrument transformers</b>, which step the values down to standard levels and galvanically isolate the high-voltage circuits from the control room.</p>
+   <table class="tbl"><thead><tr><th></th><th>Current transformer (CT)</th><th>Voltage transformer (VT)</th></tr></thead><tbody>
+    <tr><td>Standard secondary</td><td>1 A or 5 A</td><td>100 V (or 100/√3 V)</td></tr>
+    <tr><td>Connected</td><td>in series with the circuit</td><td>between phase and earth, or between phases</td></tr>
+    <tr><td>Golden rule</td><td>the secondary is <b>never left open</b>: a dangerous voltage would appear</td><td>the secondary is never short-circuited</td></tr>
+    <tr><td>Example</td><td>600/1 A</td><td>110 000/√3 / 100/√3 V</td></tr>
+   </tbody></table>
+   <p>A CT usually has several secondary windings: an accurate one for <b>metering</b> (class 0.2 or 0.5) and others for <b>protection</b>, which must also reproduce short-circuit currents tens of times larger. Where the CTs sit in the bay decides what each protection “sees”, and the zones of neighbouring protections overlap slightly so that no section is left unprotected.</p>
+
+   <h3 id="t-ech">21. Primary and secondary equipment</h3>
    <p><b>Primary equipment</b> is what the energy flows through: busbars, circuit breakers (with arc quenching in SF<sub>6</sub> or in vacuum), disconnectors, power and instrument transformers, surge arresters, shunt reactors and capacitor banks (for controlling reactive power and voltage).</p>
    <p><b>Secondary equipment</b> supervises and controls: protection, automation (auto-reclose, automatic voltage regulation), metering, the SCADA system. It is supplied from the <b>auxiliary supplies</b>:</p>
    <ul>
@@ -895,19 +983,32 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
     <li><b>DC</b> (usually 220 V or 110 V), from a <b>battery</b>. The battery keeps protection and controls working even if the substation loses its AC supply. Without it, the breakers could no longer be operated during a fault.</li>
    </ul>
 
-   <h3 id="t-scc">13. Rated currents and short-circuit currents</h3>
+   <h3 id="t-scc">22. Rated currents and short-circuit currents</h3>
    <p>Substation equipment is chosen for two currents: the <b>rated</b> current, which it carries permanently, and the <b>short-circuit</b> current, which the breaker must be able to interrupt.</p>
    <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">I<sub>sc</sub> = S<sub>sc</sub> / (√3 · U<sub>n</sub>)</span><small>S<sub>sc</sub> is the short-circuit power at that point, in MVA. The “stronger” the network behind it, the higher S<sub>sc</sub>. A breaker's rating plate reads, for example, 3150 A / 40 kA: the rated current and the short-circuit current it can interrupt.</small></div>
    <div class="ex"><b>Example from the model substation</b>A 200 MVA autotransformer has I<sub>n</sub> ≈ 200 / (√3 · 220) ≈ 525 A at 220 kV and ≈ 1050 A at 110 kV. If the short-circuit power on the 220 kV busbars is 8000 MVA, then I<sub>sc</sub> ≈ 8000 / (√3 · 220) ≈ 21 kA.</div>
-   <p>Transformers limit the short-circuit current. A transformer lets through at most S<sub>n</sub> / u<sub>k</sub>, and powers “in series” combine like resistors in parallel:</p>
-   <div class="fx"><span class="eq">S<sub>sc,T</sub> = S<sub>n</sub> / u<sub>k</sub></span><span class="eq">1 / S<sub>sc,110</sub> = 1 / S<sub>sc,220</sub> + 1 / S<sub>sc,T</sub></span><small>Example: two 200 MVA autotransformers with u<sub>k</sub> = 11 % in parallel give 2 · 200 / 0.11 ≈ 3640 MVA. With 8000 MVA behind them, about 2500 MVA remain at 110 kV, i.e. I<sub>sc</sub> ≈ 13 kA. That is why 110 kV equipment has a different breaking current from 220 kV equipment.</small></div>
+   <p>Transformers limit the short-circuit current. A transformer lets through at most S<sub>n</sub> / (u<sub>k</sub>/100), and powers “in series” combine like resistors in parallel:</p>
+   <div class="fx"><span class="eq">S<sub>sc,T</sub> = S<sub>n</sub> / (u<sub>k</sub>/100)</span><span class="eq">1 / S<sub>sc,110</sub> = 1 / S<sub>sc,220</sub> + 1 / S<sub>sc,T</sub></span><small>Example: two 200 MVA autotransformers with u<sub>k</sub> = 11 % in parallel give 2 · 200 / (11/100) ≈ 3640 MVA. With 8000 MVA behind them, about 2500 MVA remain at 110 kV, i.e. I<sub>sc</sub> ≈ 13 kA. That is why 110 kV equipment has a different breaking current from 220 kV equipment.</small></div>
 
-   <h3 id="t-norm">14. The normal operating configuration</h3>
+   <h3 id="t-norm">23. The normal operating configuration</h3>
    <p>Every substation has a <b>normal configuration</b>, approved by the dispatcher: which devices are closed, which busbar each bay is connected to, which couplers are closed. Official substation diagrams carry exactly this title, “Normal operating diagram”, with the period it is valid for. Any deviation from it is made through <b>switching</b>, following a switching schedule that sets the exact order of operations (see “Switching order” below). After the work is finished, the substation is returned to its normal configuration. In Substation model, the “Normal configuration” button does exactly that.</p>
+
+   <h3 id="t-cen">24. Power plant layouts and auxiliary supplies</h3>
+   <p>Large generators connect to the grid as a <b>generator-transformer unit</b>: each generator has its own step-up transformer (for example 24/400 kV), connected directly, with no busbar in between. The connection between generator and transformer is short and very highly loaded (tens of kA), so switchgear is avoided there.</p>
+   <ul>
+    <li>A <b>generator circuit breaker</b> between generator and transformer allows the unit to be started and stopped without disconnecting the transformer, so the auxiliaries stay supplied from the grid.</li>
+    <li>The energy is exported through a <b>switchyard</b>, at 110, 220 or 400 kV, using one of the busbar layouts above.</li>
+   </ul>
+   <p>The <b>auxiliary supplies</b> are the plant's own consumption: feed pumps, fans, coal mills, cooling. In a thermal plant they can reach 5–10 % of the power produced. Without them the plant stops within seconds, so they always have:</p>
+   <ul>
+    <li>a <b>normal supply</b>, usually from the generator terminals, through a unit auxiliary transformer (for example 24/6 kV);</li>
+    <li>a <b>standby supply</b>, from the grid, through a start-up/standby transformer, which takes over automatically if the normal supply is lost;</li>
+    <li>in nuclear plants, in addition, <b>Diesel generators</b> and batteries, which ensure the safe shutdown of the reactor even if every other source is lost.</li>
+   </ul>
 
    <div class="part"><h2>Part III. SCADA</h2><p>How the network is supervised and controlled from the control room.</p></div>
 
-   <h3 id="t-scada">15. What a SCADA system is</h3>
+   <h3 id="t-scada">25. What a SCADA system is</h3>
    <p>SCADA (Supervisory Control And Data Acquisition) gathers data from the whole network in one place, displays it to operators and lets them send commands remotely. A typical system has:</p>
    <ul>
     <li><b>Equipment in substations:</b> RTUs (remote terminal units) and numerical protection relays (IEDs). They read the measurements and device positions and execute commands.</li>
@@ -918,7 +1019,52 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>Information falls into three categories: <b>measurements</b> (values: U, I, P, Q), <b>indications</b> (states: breaker closed or open, protection operated) and <b>commands</b> (close, open, change tap).</p>
 
-   <h3 id="t-ap">16. Switching devices</h3>
+   <h3 id="t-ems">26. What SCADA does and does not do</h3>
+   <p>An important idea: <b>SCADA does not control anything by itself</b>. It supervises, acquires data and lets the operator send commands. Control loops and automation are performed by other equipment, and SCADA only shows how they work:</p>
+   <ul>
+    <li><b>Numerical protection relays</b>: decide on their own, in milliseconds, to trip a breaker. SCADA only receives the indication that they operated.</li>
+    <li><b>Programmable logic controllers</b> (PLC) and regulators: for example automatic voltage regulation on a transformer.</li>
+    <li><b>RTU</b> (remote terminal unit) or <b>BCU</b> (bay control unit): gather the signals in the substation and execute the commands received from the control centre.</li>
+    <li><b>EMS / DMS</b> (energy / distribution management system): programs running on top of SCADA data, such as load flow, state estimation, load forecasting or automatic fault location.</li>
+   </ul>
+   <p>SCADA works with three kinds of signals: <b>digital inputs</b> (states: closed/open, protection operated), <b>analogue inputs</b> (measurements: U, I, P, Q, temperature) and <b>outputs</b> (commands: close, open, change tap). A breaker position is usually read from <b>two contacts</b> (closed and open), so that an intermediate state or a broken wire can also be detected.</p>
+
+   <h3 id="t-com">27. Communication in SCADA</h3>
+   <p>Data has to travel from sensors to the RTU and from substations to the control centre. It is important to distinguish the <b>physical medium</b> (wires, fibre, radio) from the <b>protocol</b> (the language spoken over that medium).</p>
+   <table class="tbl"><thead><tr><th>Medium</th><th>What it is</th><th>Where it is used</th></tr></thead><tbody>
+    <tr><td><b>RS-232</b></td><td>serial, point to point, low speed, short distances (a few metres)</td><td>connecting a single device, configuration</td></tr>
+    <tr><td><b>RS-485</b></td><td>serial, multi-drop: up to 32 devices on the same pair of wires, up to ~1 km</td><td>meters, transducers, protocols such as Modbus</td></tr>
+    <tr><td><b>Ethernet</b> (copper or optical fibre)</td><td>fast, a computer network</td><td>in modern substations and between substations and the control centre</td></tr>
+   </tbody></table>
+   <p>Standard protocols run on these media: <b>Modbus</b> (simple and widespread), <b>IEC 60870-5-101/104</b> (between substations and the control centre), <b>IEC 61850</b> (inside digital substations). There is no “RS-485 protocol”: RS-485 is only the medium, and Modbus or something else runs over it.</p>
+   <figure class="fig"><svg viewBox="0 0 660 170" role="img" aria-label="Communication topologies: point to point, bus, star and ring"><g font-family="Barlow,sans-serif" font-size="13" text-anchor="middle"><g stroke="#2f80ed" stroke-width="2.5" fill="none"><path d="M30 70H110"/><path d="M170 70H310M195 70V100M240 70V100M285 70V100"/><path d="M420 80L380 45M420 80L460 45M420 80L380 115M420 80L460 115"/><circle cx="580" cy="80" r="45"/></g><g fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"><circle cx="30" cy="70" r="9"/><circle cx="110" cy="70" r="9"/><circle cx="195" cy="104" r="8"/><circle cx="240" cy="104" r="8"/><circle cx="285" cy="104" r="8"/><rect x="410" y="70" width="20" height="20" fill="#2f80ed"/><circle cx="380" cy="45" r="8"/><circle cx="460" cy="45" r="8"/><circle cx="380" cy="115" r="8"/><circle cx="460" cy="115" r="8"/><circle cx="580" cy="35" r="8"/><circle cx="625" cy="80" r="8"/><circle cx="580" cy="125" r="8"/><circle cx="535" cy="80" r="8"/></g><g fill="var(--ink)" font-weight="700"><text x="70" y="150">point to point</text><text x="240" y="150">bus</text><text x="420" y="150">star</text><text x="580" y="160">ring</text></g></g></svg><figcaption>The basic topologies. The ring has an important advantage: if one link breaks, the data travels the other way round.</figcaption></figure>
+   <p>For reliability, important communication links are <b>redundant</b>: two independent paths, for example an optical fibre ring, or fibre plus radio. Links over the internet are made only through secured channels.</p>
+
+   <h3 id="t-ceas">28. The system clock and time stamps</h3>
+   <p>During a fault, dozens of events happen within a few tenths of a second: one protection starts, another trips, a breaker opens, then another. To put them in the right order, every event gets a <b>time stamp</b> with millisecond precision:</p>
+   <div class="fx"><span class="eq">2026-03-16 14:33:46.028</span><small>Date and time, with milliseconds after the point. For analogue measurements (U, I, P, Q), one-second precision is usually enough.</small></div>
+   <p>The problem: device clocks run on a quartz crystal that drifts a little, a few seconds a day. If two substations have clocks one second apart, the order of events becomes wrong. That is why all clocks are <b>synchronised</b>:</p>
+   <ul>
+    <li><b>by GPS</b>: a receiver in the substation gets the exact time from satellites, accurate to microseconds;</li>
+    <li><b>over the network</b>, with <b>NTP</b> (millisecond-level precision) or <b>PTP</b> (IEEE 1588, below one microsecond, used in IEC 61850 substations);</li>
+    <li><b>through dedicated inputs</b>: a pulse signal (for example every minute) that “resets” the seconds.</li>
+   </ul>
+   <p>Very high precision is needed for <b>PMUs</b> (phasor measurement units), which compare the voltage angle at places hundreds of kilometres apart.</p>
+
+   <h3 id="t-disp">29. SCADA functions in the control centre</h3>
+   <p>In the control centre, a SCADA system does a few basic things:</p>
+   <ol>
+    <li><b>Data acquisition</b> from substations, through communication front-end computers that talk to the RTUs.</li>
+    <li><b>Data processing</b>: checks whether values are plausible (300 kV on a 110 kV busbar is an error, not reality), compares them with limits and raises alarms.</li>
+    <li><b>The event log</b>: everything that happens, in order, with time stamps.</li>
+    <li><b>Post-fault records</b>: during a fault, the values before and after are saved automatically so the fault can be analysed later.</li>
+    <li><b>Historical data</b>: values are archived for years, for reports, statistics and forecasts.</li>
+    <li><b>The operator interface</b>: diagrams, alarm lists, charts, commands.</li>
+    <li><b>Data exchange</b> with other systems: other control centres, the energy market, billing systems.</li>
+   </ol>
+   <p>Every value received also carries a <b>quality flag</b>: valid, invalid, old (not updated), manually entered. The operator must know not only what value they see, but also how far they can rely on it.</p>
+
+   <h3 id="t-ap">30. Switching devices</h3>
    <table class="tbl"><thead><tr><th>Device</th><th>What it does</th><th>What it cannot do</th></tr></thead><tbody>
     <tr><td><b>Circuit breaker</b></td><td>Closes and opens the circuit under load. Also interrupts short-circuit currents, when commanded by protection.</td><td>It gives no visible isolation gap. It is not enough for safe working.</td></tr>
     <tr><td><b>Disconnector</b></td><td>Creates a visible, safe break in the circuit.</td><td>It must not be operated under load: a dangerous electric arc would form.</td></tr>
@@ -927,7 +1073,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </tbody></table>
    <figure class="fig"><svg viewBox="0 0 520 190" role="img" aria-label="Line bay: busbar, busbar disconnector, circuit breaker, line disconnector, earthing switch, line"><g font-family="Barlow,sans-serif" font-size="13"><path d="M30 30H490" stroke="#2f80ed" stroke-width="6"/><text x="30" y="20" fill="var(--mut)">20 kV busbar</text><path d="M260 30V55M260 75V92M260 116V130M260 150V182" stroke="#2f80ed" stroke-width="3"/><path d="M260 55L274 73" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="55" r="3" fill="#2f80ed"/><text x="282" y="68" fill="var(--ink)">busbar disconnector</text><rect x="250" y="92" width="20" height="24" fill="#2f80ed"/><text x="282" y="109" fill="var(--ink)">circuit breaker</text><path d="M260 130L274 148" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="130" r="3" fill="#2f80ed"/><text x="282" y="144" fill="var(--ink)">line disconnector</text><path d="M260 165H220V172M212 172H228M215 176H225M218 180H222" stroke="var(--mut)" stroke-width="2" fill="none"/><path d="M232 165L224 157" stroke="var(--mut)" stroke-width="2"/><text x="120" y="170" fill="var(--mut)">earthing switch</text><text x="282" y="180" fill="var(--ink)">to the line</text></g></svg><figcaption>A line bay in a substation. In the network model, for simplicity, each line has only its circuit breaker.</figcaption></figure>
 
-   <h3 id="t-man">17. Switching order</h3>
+   <h3 id="t-man">31. Switching order</h3>
    <p>Because a disconnector cannot interrupt current, the order of operations matters:</p>
    <ul>
     <li><b>De-energising:</b> first open the <b>circuit breaker</b>, then the line and busbar disconnectors. Verify the absence of voltage and only then close the earthing switch.</li>
@@ -937,7 +1083,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>On the diagram, device states are shown by symbols: in ScadABC, a <b>filled square</b> means a closed breaker, and an <b>empty square</b> with a diagonal line means open. Every network operator has its own colour conventions. Here I used red for 110 kV, blue for 20 kV, orange for 0.4 kV and grey for de-energised sections.</p>
 
-   <h3 id="t-prot">18. Relay protection</h3>
+   <h3 id="t-prot">32. Relay protection</h3>
    <p>Protection detects faults by itself and commands breakers to open within fractions of a second, without waiting for the operator. The most common types (with their ANSI codes):</p>
    <table class="tbl"><thead><tr><th>Protection</th><th>What it detects</th></tr></thead><tbody>
     <tr><td><b>Overcurrent</b> (50/51)</td><td>Too much current. The instantaneous stage (50) acts immediately on a short circuit; the time-delayed stage (51) allows short overloads.</td></tr>
@@ -950,7 +1096,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <p><b>Selectivity</b> means that on a fault only the breaker closest to it trips, so that as small a part of the network as possible loses supply. It is achieved with different current and time settings.</p>
    <div class="ex"><b>Protection in ScadABC</b>Lines: instantly above 130 % of the current rating and after 20 min between 100 and 130 %. Transformers: after 30 min above 120 %. PV and power plants: disconnection after 10 min above 110 % of nominal voltage. The values are chosen so that the effect is visible in the simulation; they are not real settings.</div>
 
-   <h3 id="t-al">19. Alarms and events</h3>
+   <h3 id="t-al">33. Alarms and events</h3>
    <p>Any limit violation or change of state generates an <b>alarm</b> or an <b>event</b>, with an exact timestamp. In real control rooms:</p>
    <ul>
     <li>alarms have <b>priorities</b> (urgent, warnings, information) and different colours;</li>
@@ -959,7 +1105,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ul>
    <p>In ScadABC, red alarms are urgent and yellow ones are warnings. The event log keeps the alarms, switching operations and protection actions.</p>
 
-   <h3 id="t-op">20. What the operator does during a fault</h3>
+   <h3 id="t-op">34. What the operator does during a fault</h3>
    <ol>
     <li><b>Sees the alarm</b> and which breaker has tripped.</li>
     <li><b>Identifies the faulted zone</b>, from the protection that operated and from the event log.</li>
@@ -970,8 +1116,22 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    </ol>
    <p>You can practise exactly this sequence with the “Faults…” button in the network model or in the editor.</p>
 
-   <h3 id="t-gl">21. Glossary</h3>
+   <h3 id="t-gl">35. Glossary</h3>
    <div class="gl">
+    <div><b>Per unit (p.u.)</b>Quantities divided by a base value; normal voltages are around 1.</div>
+    <div><b>Slack node</b>The node that takes up the power difference in a load flow (U and θ known).</div>
+    <div><b>Jacobian</b>The matrix of derivatives of the powers with respect to voltages and angles, used in Newton-Raphson.</div>
+    <div><b>T<sub>PM</sub></b>Utilisation time of peak load: energy divided by peak power.</div>
+    <div><b>Loss time τ</b>The number of hours which, multiplied by peak losses, gives the energy losses.</div>
+    <div><b>Normally open point</b>The place where a loop is kept open so the network runs radially.</div>
+    <div><b>Generator-transformer unit</b>A generator connected directly to its own step-up transformer.</div>
+    <div><b>Auxiliary supplies (plant)</b>The own consumption of a power plant or substation.</div>
+    <div><b>CT / VT</b>Current / voltage transformers, for metering and protection.</div>
+    <div><b>EMS / DMS</b>Energy / distribution management programs running on top of SCADA data.</div>
+    <div><b>BCU</b>Bay control unit: an RTU dedicated to a single bay.</div>
+    <div><b>Modbus, IEC 104, IEC 61850</b>Communication protocols used in SCADA.</div>
+    <div><b>Time stamp</b>The exact date and time (with milliseconds) attached to every event.</div>
+    <div><b>PMU</b>Phasor measurement unit, synchronised by GPS.</div>
     <div><b>Busbar</b>The conductor in a substation to which all feeders of the same voltage level are connected.</div>
     <div><b>Bay</b>The set of devices (disconnectors, breaker, CT, VT) for one circuit in a substation.</div>
     <div><b>Control centre</b>The place from which the network is supervised and operated.</div>
