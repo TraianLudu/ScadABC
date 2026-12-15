@@ -425,7 +425,7 @@ function ctrls(o,isE){
  switch(o.type){
  case 'src':Sel('un','Tensiune nominală',[[110,'110 kV'],[20,'20 kV']]);S('k','Tensiune la sursă','% din Un',90,110,0.5,1);break;
  case 'bus':Sel('un','Nivel de tensiune',[[110,'110 kV'],[20,'20 kV'],[0.4,'0,4 kV']]);S('w','Lungime bară (pe desen)','px',80,600,10,0);break;
- case 'tr':{const hv=p.kind==='110/20';Sel('kind','Tip',[['110/20','110/20 kV (stație)'],['20/0.4','20/0,4 kV (post de transformare)']]);S('sn','Putere nominală','kVA',hv?10000:100,hv?63000:1600,hv?1000:10,0);S('uk','Tensiune de scurtcircuit uk','%',3,14,0.5,1);S('tap','Ploț ('+(hv?'1,25':'2,5')+' % / treaptă)','',hv?-8:-2,hv?8:2,1,0);break}
+ case 'tr':{const hv=p.kind==='110/20';Sel('kind','Tip',[['110/20','110/20 kV (stație)'],['20/0.4','20/0,4 kV (post de transformare)']]);S('sn','Putere nominală','kVA',hv?10000:100,hv?63000:1600,hv?1000:10,0);S('uk','Tensiune de scurtcircuit uk','%',3,14,0.5,1);S('tap','Plot ('+(hv?'1,25':'2,5')+' % / treaptă)','',hv?-8:-2,hv?8:2,1,0);break}
  case 'case':S('nr','Număr de case','',1,200,1,0);S('kw','Putere vârf pe casă','kW',0.5,8,0.1,1);C('pv','Case cu panouri fotovoltaice');if(p.pv)S('kwp','Putere PV pe casă','kWp',1,15,0.5,1);S('cos','Factor de putere','',0.8,1,0.01,2);break;
  case 'bloc':S('et','Număr de etaje','',1,20,1,0);S('ap','Apartamente pe etaj','',1,10,1,0);S('kw','Putere vârf pe apartament','kW',0.5,6,0.1,1);C('pv','Panouri fotovoltaice pe acoperiș');if(p.pv)S('kwp','Putere PV','kWp',5,400,5,0);S('cos','Factor de putere','',0.8,1,0.01,2);break;
  case 'pv':{const [mn,mx,st2]=PRANGE(p.un);Sel('un','Racordat la',UNS.pv.map(v=>[v,fmtN(v)]));S('kwp','Putere instalată','kWp',mn,mx,st2,0);break}

@@ -256,7 +256,7 @@ header p{margin:4px 0 0;color:#bfd6d4;font-size:15px}
    <li><b>Pornește simularea</b>La deschidere, simularea stă pe loc. Apasă butonul verde „Pornește simularea”; în timpul rulării el devine galben, „Pauză”. Alege viteza (1 min/s, 10 min/s, 1 h/s). Butonul roșu Reset pornește ziua de la 00:00.</li>
    <li><b>Citește schema</b>Culorile arată nivelul de tensiune: roșu 110 kV, albastru 20 kV, portocaliu 0,4 kV. Gri înseamnă fără tensiune. Liniuțele care curg arată sensul puterii.</li>
    <li><b>Fă o manevră</b>Apasă pe un întrerupător (Q1–Q6). Pătratul plin e închis, cel gol e deschis. Deschide Q4 și vezi cum blocul rămâne fără tensiune.</li>
-   <li><b>Schimbă parametri</b>La Parametri mută glisoarele: lungimea liniei, ploțul transformatorului, puterea PV. Urmărește cum se schimbă tensiunile.</li>
+   <li><b>Schimbă parametri</b>La Parametri mută glisoarele: lungimea liniei, plotul transformatorului, puterea PV. Urmărește cum se schimbă tensiunile.</li>
    <li><b>Încearcă un scenariu</b>„Vară cu mult PV” arată supratensiunea la prânz. „Seară grea de iarnă” arată tensiunea scăzută și suprasarcina.</li>
    <li><b>Provoacă un defect</b>Apasă „Defecte…”, bifează un defect și urmărește protecțiile, alarmele și jurnalul. Apoi rezolvă-l și repune rețeaua sub tensiune.</li>
   </ol>
@@ -917,7 +917,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
     <li><b>Serverele SCADA și baza de date istorică</b>, care păstrează toate valorile și evenimentele.</li>
     <li><b>Interfața operatorului (HMI):</b> schemele monofilare colorate, listele de alarme, graficele. Modelul de rețea imită o astfel de interfață.</li>
    </ul>
-   <p>Informațiile se împart în trei categorii: <b>telemăsurări</b> (valori: U, I, P, Q), <b>telesemnalizări</b> (stări: întrerupător închis sau deschis, protecție acționată) și <b>telecomenzi</b> (comenzi: închide, deschide, schimbă ploțul).</p>
+   <p>Informațiile se împart în trei categorii: <b>telemăsurări</b> (valori: U, I, P, Q), <b>telesemnalizări</b> (stări: întrerupător închis sau deschis, protecție acționată) și <b>telecomenzi</b> (comenzi: închide, deschide, schimbă plotul).</p>
 
    <h3 id="t-ap">16. Aparatajul de comutație</h3>
    <table class="tbl"><thead><tr><th>Aparat</th><th>Ce face</th><th>Ce nu poate face</th></tr></thead><tbody>
@@ -979,7 +979,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
     <div><b>LEA</b>Linie electrică aeriană.</div>
     <div><b>Post de transformare (PT)</b>Locul unde 20 kV devine 0,4 kV pentru consumatori.</div>
     <div><b>Plecare</b>O linie care pleacă de la o bară spre consumatori.</div>
-    <div><b>Ploț</b>Priză de reglaj pe înfășurarea transformatorului.</div>
+    <div><b>Plot</b>Priză de reglaj pe înfășurarea transformatorului.</div>
     <div><b>Rețea radială</b>Rețea în care fiecare punct are un singur drum spre sursă.</div>
     <div><b>RTU</b>Unitate terminală la distanță: „ochii și mâinile” SCADA în stație.</div>
     <div><b>Selectivitate</b>Declanșează doar protecția cea mai apropiată de defect.</div>
@@ -1065,14 +1065,14 @@ const hhmm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(Math.
 
 const PARAMS=[
  ['Sistem și stație','u110','Tensiune sistem 110 kV','kV',99,121,0.5,1],
- ['Sistem și stație','tap','Ploț T1 (1,25 % / treaptă)','',-8,8,1,0],
+ ['Sistem și stație','tap','Plot T1 (1,25 % / treaptă)','',-8,8,1,0],
  ['Linia de 20 kV','len','Lungime linie','km',1,40,0.5,1],
  ['Linia de 20 kV','r','Rezistență specifică','Ω/km',0.1,1.2,0.01,2],
  ['Linia de 20 kV','x','Reactanță specifică','Ω/km',0.2,0.5,0.01,2],
  ['Linia de 20 kV','other','Alte consumuri pe linie (vârf)','MW',0,8,0.1,1],
  ['Linia de 20 kV','imax','Curent admisibil','A',50,400,5,0],
  ['Post de transformare','sn','Putere nominală T2','kVA',160,1000,10,0],
- ['Post de transformare','ptap','Ploț T2 (2,5 % / treaptă)','',-2,2,1,0],
+ ['Post de transformare','ptap','Plot T2 (2,5 % / treaptă)','',-2,2,1,0],
  ['Post de transformare','cos','Factor de putere consumatori','',0.8,1,0.01,2],
  ['Bloc și PV','block','Putere vârf bloc','kW',20,500,5,0],
  ['Bloc și PV','lb','Cablu PT – bloc','m',50,1000,10,0],

@@ -320,7 +320,7 @@ function step(dt){
  let R=solve();
  // ART pe T1
  const T1=TR.find(t=>t.id==='T1');st.tm.art=(st.tm.art||0)+dt;
- if(st.art&&R.ns[B.C.n].on&&st.tm.art>=2){st.tm.art=0;const U=R.ns[B.C.n].U;if(U<20.5&&T1.tap<T1.taps){T1.tap++;log('ART: ploț T1 → '+(T1.tap>0?'+':'')+T1.tap+' (tensiune 20 kV '+f(U,2)+' kV).','');R=solve()}else if(U>21.1&&T1.tap>-T1.taps){T1.tap--;log('ART: ploț T1 → '+(T1.tap>0?'+':'')+T1.tap+' (tensiune 20 kV '+f(U,2)+' kV).','');R=solve()}}
+ if(st.art&&R.ns[B.C.n].on&&st.tm.art>=2){st.tm.art=0;const U=R.ns[B.C.n].U;if(U<20.5&&T1.tap<T1.taps){T1.tap++;log('ART: plot T1 → '+(T1.tap>0?'+':'')+T1.tap+' (tensiune 20 kV '+f(U,2)+' kV).','');R=solve()}else if(U>21.1&&T1.tap>-T1.taps){T1.tap--;log('ART: plot T1 → '+(T1.tap>0?'+':'')+T1.tap+' (tensiune 20 kV '+f(U,2)+' kV).','');R=solve()}}
  // suprasarcini transformatoare
  for(const t of TR){const r=R.xf[t.id],k='ol'+t.id;st.tm[k]=r?.act&&r.ld>120?(st.tm[k]||0)+dt:0;if(st.tm[k]>20){st.tm[k]=0;for(const c of t.cells)trip(qOf(c).id,'Protecția de suprasarcină '+t.id+': declanșat '+CELLS[c].name+'.');R=solve()}}
  // baterie
@@ -355,7 +355,7 @@ function upd(){
   const c=(a&&a.on)||(b&&b.on)?LV[(a&&a.on?a:b).l].c:(a&&a.gnd)||(b&&b.gnd)||(d.t==='E'&&d.st)?'var(--gnd)':'var(--dead)';
   el.style.setProperty('--c',c);el.classList.toggle('cl',!!d.st);el.classList.toggle('sel',st.sel===d.id)}
  for(const t of TR){const el=$('#x-'+t.id),r=R.xf[t.id],a=R.ns[t.hv],b=R.ns[t.lv];el.style.setProperty('--c1',a.on?LV[t.lv1].c:'var(--dead)');el.style.setProperty('--c2',b.on?LV[t.lv2].c:'var(--dead)');
-  const tx=$('#xt-'+t.id);tx.textContent=(r.act?f(r.ld,0)+' %':R.back.includes(t.id)?'alimentat invers, în gol':'deconectat')+' · ploț '+(t.tap>0?'+':'')+t.tap+(t.id==='T1'&&st.art?' (ART)':'');tx.classList.toggle('bad',r.act&&r.ld>100)}
+  const tx=$('#xt-'+t.id);tx.textContent=(r.act?f(r.ld,0)+' %':R.back.includes(t.id)?'alimentat invers, în gol':'deconectat')+' · plot '+(t.tap>0?'+':'')+t.tap+(t.id==='T1'&&st.art?' (ART)':'');tx.classList.toggle('bad',r.act&&r.ld>100)}
  for(const id in B){const n=R.ns[B[id].n],el=$('#u-'+id);el.textContent=n.on?(B[id].lv==='04'?f(n.U*1000,0)+' V':f(n.U,B[id].lv==='20'?2:1)+' kV'):'0 kV';el.classList.toggle('bad',n.on&&outL(B[id].lv,n.U)!==0)}
  for(const k in CELLS){const el=$('#m-'+k);if(!el)continue;const fl=R.flow[k],c=CELLS[k];
   if(c.type==='ct'||c.type==='cl'){const q=qOf(k),en=R.ns[B[c.a].n].on||R.ns[B[c.b].n].on;el.textContent=!q.st?'deschisă':!en?'fără tensiune':f(Math.abs(fl.p),1)+' MW · '+f(cellI(R,k),0)+' A';el.classList.toggle('bad',false);continue}
@@ -413,11 +413,11 @@ $('#stil').addEventListener('change',e=>{st.il=e.target.checked;log(st.il?'Inter
 $('#start').addEventListener('change',e=>{st.art=e.target.checked;log('ART pe T1 '+(st.art?'pornit':'oprit')+'.','');upd()});
 const P=[['u220','Tensiunea sistemului 220 kV','kV',200,245,0.5,1],['ld','Consum (față de normal)','%',50,160,5,0]];
 $('#stpar').innerHTML=P.map(([k,l,u,mn,mx,s,d])=>`<label class="pr"><span>${l}</span><output id="sto-${k}">${f(st[k],d)} ${u}</output><input type="range" id="stp-${k}" min="${mn}" max="${mx}" step="${s}" value="${st[k]}"></label>`).join('')+
- TR.map(t=>`<div class="tapr"><span>Ploț ${t.id} <small>(±${t.taps} × ${f(t.step*100,2)} %)</small></span><button data-tp="${t.id}" data-v="-1" aria-label="Scade ploțul ${t.id}">−</button><b id="tp-${t.id}"></b><button data-tp="${t.id}" data-v="1" aria-label="Crește ploțul ${t.id}">+</button></div>`).join('');
+ TR.map(t=>`<div class="tapr"><span>Plot ${t.id} <small>(±${t.taps} × ${f(t.step*100,2)} %)</small></span><button data-tp="${t.id}" data-v="-1" aria-label="Scade plotul ${t.id}">−</button><b id="tp-${t.id}"></b><button data-tp="${t.id}" data-v="1" aria-label="Crește plotul ${t.id}">+</button></div>`).join('');
 for(const [k,,u,,,,d] of P)$('#stp-'+k).addEventListener('input',e=>{st[k]=+e.target.value;$('#sto-'+k).textContent=f(st[k],d)+' '+u;st.R=solve();upd()});
 const tapShow=()=>{for(const t of TR)$('#tp-'+t.id).textContent=(t.tap>0?'+':'')+t.tap};
 $('#stpar').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;const t=TR.find(x=>x.id===b.dataset.tp);if(t.id==='T1'&&st.art){toast('ART controlează ploturile T1. Oprește ART ca să le schimbi manual.');return}
- const n=t.tap+ +b.dataset.v;if(Math.abs(n)>t.taps)return;t.tap=n;log('Comandă: ploț '+t.id+' → '+(n>0?'+':'')+n+'.','');tapShow();st.R=solve();upd()});
+ const n=t.tap+ +b.dataset.v;if(Math.abs(n)>t.taps)return;t.tap=n;log('Comandă: plot '+t.id+' → '+(n>0?'+':'')+n+'.','');tapShow();st.R=solve();upd()});
 $('#streset').addEventListener('click',()=>{normal();st.F={};st.rar={};st.tm={};st.hist=[];st.logs=[];st.last={};st.bat=100;st.t=0;st.ex=null;st.sel=null;renderFaults();exRender();log('Stația a fost readusă în schema normală. Simularea pornește de la ziua 1, ora 00:00.','');step(0);tapShow();upd()});
 $('#stnorm').addEventListener('click',()=>{normal();st.F={};st.rar={};renderFaults();log('Toate aparatele au fost aduse în poziția din schema normală.','');tapShow();st.R=solve();upd()});
 
