@@ -987,11 +987,11 @@ function exportMatlab(){
  mcode=matlabCode();
  $('#mout').textContent=mcode;$('#mmsg').textContent='';$('#mdl').hidden=false;$('#mdlg').hidden=false;
 }
-$('#emat').addEventListener('click',exportMatlab);
-$('#mcl').addEventListener('click',()=>{$('#mdlg').hidden=true});
-$('#mdlg').addEventListener('click',e=>{if(e.target.id==='mdlg')$('#mdlg').hidden=true});
-$('#mcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(mcode);$('#mmsg').textContent=T('Codul a fost copiat. Lipește-l într-un fișier nou în MATLAB și salvează-l, de exemplu ca retea_scadabc.m.','The code has been copied. Paste it into a new file in MATLAB and save it, for example as network_scadabc.m.')}catch(e){$('#mmsg').textContent=T('Nu s-a putut copia automat. Selectează codul de mai jos și copiază-l.','It could not be copied automatically. Select the code below and copy it.')}});
-$('#mdl').addEventListener('click',async()=>{const fn=T('retea_scadabc.m','network_scadabc.m'),blob=new Blob([mcode],{type:'text/plain'});
+$('#emat')?.addEventListener('click',exportMatlab);
+$('#mcl')?.addEventListener('click',()=>{$('#mdlg').hidden=true});
+$('#mdlg')?.addEventListener('click',e=>{if(e.target.id==='mdlg')$('#mdlg').hidden=true});
+$('#mcopy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(mcode);$('#mmsg').textContent=T('Codul a fost copiat. Lipește-l într-un fișier nou în MATLAB și salvează-l, de exemplu ca retea_scadabc.m.','The code has been copied. Paste it into a new file in MATLAB and save it, for example as network_scadabc.m.')}catch(e){$('#mmsg').textContent=T('Nu s-a putut copia automat. Selectează codul de mai jos și copiază-l.','It could not be copied automatically. Select the code below and copy it.')}});
+$('#mdl')?.addEventListener('click',async()=>{const fn=T('retea_scadabc.m','network_scadabc.m'),blob=new Blob([mcode],{type:'text/plain'});
  if(dl){try{await dl.save({filename:fn,data:blob});$('#mmsg').textContent=T('Fișierul a fost salvat.','The file has been saved.')}catch(e){$('#mmsg').textContent=T('Salvarea a fost anulată sau refuzată. Folosește „Copiază codul”.','Saving was cancelled or refused. Use “Copy code”.')}return}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();$('#mmsg').textContent=T('Dacă descărcarea nu pornește, folosește „Copiază codul”.','If the download does not start, use “Copy code”.')}catch(e){$('#mmsg').textContent=T('Descărcarea nu e permisă aici. Folosește „Copiază codul”.','Downloading is not allowed here. Use “Copy code”.')}});
 

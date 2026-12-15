@@ -1502,7 +1502,7 @@ q('#fbcopy').addEventListener('click',async()=>{const m='Părere despre ScadABC\
  const pre=q('#fbmsg');pre.textContent=m;try{await navigator.clipboard.writeText(m);q('#fbok').textContent='Mesajul a fost copiat. Lipește-l într-un e-mail către mine, la traianludu@gmail.com.';pre.hidden=true}catch(e){q('#fbok').textContent='Nu s-a putut copia automat. Selectează textul de mai jos și copiază-l.';pre.hidden=false}});}
 </script>
 <script>document.querySelectorAll('.lsw').forEach(a=>a.addEventListener('click',()=>{a.href=a.getAttribute('href').split('#')[0]+location.hash}));</script>
-<script src="editor.js"></script>
-<script src="statie.js"></script>
+<script src="editor.js?v=20261216b"></script>
+<script src="statie.js?v=20261216b"></script>
 </body>
 </html>

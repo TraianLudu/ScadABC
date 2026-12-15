@@ -1502,7 +1502,7 @@ q('#fbcopy').addEventListener('click',async()=>{const m='Feedback on ScadABC\nRa
  const pre=q('#fbmsg');pre.textContent=m;try{await navigator.clipboard.writeText(m);q('#fbok').textContent='The message has been copied. Paste it into an e-mail to me at traianludu@gmail.com.';pre.hidden=true}catch(e){q('#fbok').textContent='It could not be copied automatically. Select the text below and copy it.';pre.hidden=false}});}
 </script>
 <script>document.querySelectorAll('.lsw').forEach(a=>a.addEventListener('click',()=>{a.href=a.getAttribute('href').split('#')[0]+location.hash}));</script>
-<script src="editor_en.js"></script>
-<script src="statie_en.js"></script>
+<script src="editor_en.js?v=20261216b"></script>
+<script src="statie_en.js?v=20261216b"></script>
 </body>
 </html>
