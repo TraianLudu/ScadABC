@@ -1,0 +1,718 @@
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=(x,d=1)=>Number(x||0).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const hhmm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(Math.floor(m%60))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LVC=u=>u>=100?'hv':u>=10?'mv':'lv';
+const fmtN=v=>v>=1?f(v,0)+' kV':f(v*1000,0)+' V';
+const fmtU=u=>u>=1?f(u,u>=100?1:2)+' kV':f(u*1000,0)+' V';
+const COL=['#f2994a','#9b51e0','#2f80ed','#e5484d','#14b8a6','#c98a00','#ec4899','#64748b'];
+const g=(h,m,s)=>{let d=Math.abs(h-m);d=Math.min(d,24-d);return Math.exp(-(d*d)/(2*s*s))};
+const fRes=h=>0.28+0.3*g(h,7.5,1.2)+0.72*g(h,20.3,2)+0.12*g(h,13,2.5);
+const fCom=h=>0.35+0.65*g(h,12.5,3.5);
+const fInd=h=>0.8+0.12*Math.sin(h/24*6*Math.PI);
+const sun=h=>h>7&&h<18?Math.sin(Math.PI*(h-7)/11)**1.3:0;
+
+/* ---------- model ---------- */
+const TYPES={
+ src:{n:'110 kV source',pre:'Grid ',c:'hv',def:()=>({un:110,k:100})},
+ bus:{n:'Busbar',pre:'Bus ',c:'mv',def:()=>({un:20,w:200})},
+ tr:{n:'Transformer',pre:'T',c:'mv',def:()=>({kind:'20/0.4',sn:630,uk:4.5,tap:0})},
+ case:{n:'Housing estate',pre:'Estate ',c:'lv',def:()=>({nr:40,kw:2.2,pv:0,kwp:4,cos:0.93})},
+ bloc:{n:'Apartment block',pre:'Block ',c:'lv',def:()=>({et:10,ap:4,kw:1.6,pv:1,kwp:120,cos:0.93})},
+ pv:{n:'Solar park',pre:'Solar park ',c:'pv',def:()=>({un:0.4,kwp:300})},
+ ind:{n:'Generic load',pre:'Load ',c:'mv',def:()=>({un:20,pk:2000,prof:'com',cos:0.9})},
+ school:{n:'School',pre:'School ',c:'lv',def:()=>({un:0.4,pk:80,cos:0.95})},
+ univ:{n:'University campus',pre:'Campus ',c:'mv',def:()=>({un:20,pk:1500,cos:0.93})},
+ office:{n:'Office building',pre:'Offices ',c:'mv',def:()=>({un:20,pk:1200,cos:0.93})},
+ shop:{n:'Shop',pre:'Shop ',c:'lv',def:()=>({un:0.4,pk:40,cos:0.92})},
+ mall:{n:'Mall',pre:'Mall ',c:'mv',def:()=>({un:20,pk:3000,cos:0.92})},
+ factory:{n:'Factory',pre:'Factory ',c:'mv',def:()=>({un:20,pk:5000,cos:0.88})},
+ dc:{n:'AI data centre',pre:'Data centre ',c:'hv',def:()=>({un:110,pk:30000,cos:0.98})},
+ wind:{n:'Wind farm',pre:'Wind farm ',c:'pv',def:()=>({un:20,pn:15000})},
+ chp:{n:'CHP plant',pre:'CHP ',c:'hv',def:()=>({un:110,pn:50000,sp:80})},
+ nuc:{n:'Nuclear plant',pre:'NPP ',c:'hv',def:()=>({un:110,pn:77000,sp:100})},
+ hydro:{n:'Hydro plant',pre:'Hydro ',c:'mv',def:()=>({un:110,pn:50000,sp:70,peak:1})},
+};
+const CAT_NET=['src','bus','tr'],CAT_GEN=['pv','wind','chp','nuc','hydro'],CAT_CONS=['case','bloc','school','univ','office','shop','mall','factory','dc','ind'];
+/* allowed voltages (first = default) and load profiles */
+const UNS={pv:[0.4,20,110],ind:[20,0.4],school:[0.4,20],univ:[20,0.4],office:[20,0.4],shop:[0.4],mall:[20,0.4],factory:[20,0.4,110],dc:[110,20],wind:[20,110],chp:[110,20],nuc:[110],hydro:[110,20]};
+const PRANGE=v=>v>=100?[5000,500000,1000]:v>=10?[200,20000,100]:[10,1000,5];
+const DEFP=v=>v>=100?50000:v>=10?3000:100;
+function setUn(n,v){
+ n.p.un=v;const key=n.type==='pv'?'kwp':isGen(n)?'pn':(PROF[n.type]||n.type==='ind')?'pk':null;if(!key)return;
+ const [mn,mx]=n.type==='nuc'?[50000,1400000]:PRANGE(v);if(!(n.p[key]>=mn&&n.p[key]<=mx))n.p[key]=n.type==='nuc'?77000:Math.min(v>=10&&v<100?10000:mx,Math.max(mn,n.p[key]));
+}
+const PROF={school:h=>0.15+0.85*g(h,11,2.8),univ:h=>0.25+0.75*g(h,13,3.8),office:h=>0.2+0.8*g(h,13,3),shop:h=>0.15+0.85*g(h,14,3.8),mall:h=>0.2+0.8*g(h,17,4.2),factory:h=>fInd(h),dc:h=>0.88+0.08*g(h,15,4)};
+const volts=n=>n.type==='tr'?n.p.kind.split('/').map(Number):(n.type==='case'||n.type==='bloc')?[0.4]:[n.p.un];
+const common=(a,b)=>{const vb=volts(b);return volts(a).find(v=>vb.includes(v))};
+const hasPV=n=>n.type==='pv'||((n.type==='case'||n.type==='bloc')&&n.p.pv);
+const isGen=n=>CAT_GEN.includes(n.type);
+const hasProd=n=>hasPV(n)||isGen(n);
+const isLoad=n=>CAT_CONS.includes(n.type);
+const isCons=n=>isLoad(n)||isGen(n);
+const fmtP=kw=>Math.abs(kw)>=1000?f(kw/1000,Math.abs(kw)>=10000?1:2)+' MW':f(kw,0)+' kW';
+/* catalogue: [cross-section, current rating A, r Ω/km, x Ω/km], approximate typical values, aluminium conductors */
+const CAT={
+ '110LEA':[['150 mm² ACSR',450,0.2,0.41],['185 mm² ACSR',535,0.16,0.4],['240 mm² ACSR',645,0.12,0.39],['300 mm² ACSR',740,0.1,0.38],['2×240 mm² ACSR',1290,0.06,0.3]],
+ '110cab':[['240 mm² Al',500,0.125,0.15],['400 mm² Al',650,0.078,0.14],['630 mm² Al',820,0.047,0.13],['1000 mm² Al',1000,0.03,0.12],['2×1000 mm² Al',2000,0.015,0.06]],
+ '20LEA':[['35 mm² ACSR',170,0.85,0.4],['50 mm² ACSR',210,0.6,0.39],['70 mm² ACSR',265,0.42,0.38],['95 mm² ACSR',320,0.31,0.37],['120 mm² ACSR',375,0.24,0.36],['185 mm² ACSR',500,0.16,0.35]],
+ '20cab':[['70 mm² Al',210,0.44,0.13],['95 mm² Al',250,0.32,0.12],['150 mm² Al',320,0.21,0.11],['185 mm² Al',360,0.16,0.11],['240 mm² Al',415,0.125,0.105],['300 mm² Al',465,0.1,0.1],['2×300 mm² Al',930,0.05,0.05],['3×300 mm² Al',1395,0.033,0.034]],
+ '04LEA':[['16 mm² Al ABC',75,1.91,0.1],['25 mm² Al ABC',100,1.2,0.1],['35 mm² Al ABC',125,0.87,0.1],['50 mm² Al ABC',155,0.64,0.1],['70 mm² Al ABC',195,0.44,0.1],['95 mm² Al ABC',240,0.32,0.1]],
+ '04cab':[['25 mm² Al',100,1.2,0.09],['50 mm² Al',145,0.64,0.085],['70 mm² Al',180,0.44,0.08],['95 mm² Al',215,0.32,0.08],['150 mm² Al',275,0.21,0.08],['240 mm² Al',365,0.13,0.08],['2×240 mm² Al',730,0.065,0.04],['3×240 mm² Al',1095,0.043,0.027],['4×240 mm² Al',1460,0.033,0.02],['5×240 mm² Al',1825,0.026,0.016],['7×240 mm² Al',2555,0.019,0.011]],
+};
+const CDEF={'110LEA':2,'110cab':2,'20LEA':2,'20cab':2,'04LEA':4,'04cab':4};
+const ckey=(v,k)=>(v>=100?'110':v>=10?'20':'04')+(k==='LEA'?'LEA':'cab');
+const crange=(v,k)=>{const c=CAT[ckey(v,k)];return [c[0][1],c[c.length-1][1]]};
+function fromI(v,k,I){
+ const c=CAT[ckey(v,k)];I=Math.min(c[c.length-1][1],Math.max(c[0][1],I));
+ let i=0;while(i<c.length-2&&I>c[i+1][1])i++;
+ const [,I0,r0,x0]=c[i],[,I1,r1,x1]=c[i+1],t=Math.log(I/I0)/Math.log(I1/I0);
+ const near=c.reduce((b,e)=>Math.abs(Math.log(e[1]/I))<Math.abs(Math.log(b[1]/I))?e:b);
+ return {imax:Math.round(I),r:Math.exp(Math.log(r0)+t*(Math.log(r1)-Math.log(r0))),x:x0+t*(x1-x0),sec:near[0]};
+}
+const EDEF=(v,k)=>{const c=CAT[ckey(v,k)][CDEF[ckey(v,k)]],o=fromI(v,k,c[1]);return {imax:o.imax,r:o.r,x:o.x}};
+function sizeLinks(t){
+ if(!t||t.type!=='tr')return;
+ for(const e of net.edges){if(!(e.a===t.id||e.b===t.id)||!e.p.auto)continue;
+  const a=N(e.a),b=N(e.b);if(!a||!b)continue;const v=common(a,b),In=t.p.sn/(Math.sqrt(3)*v);
+  const [mn]=crange(v,e.p.kind),o=fromI(v,e.p.kind,Math.max(mn,In*1.05));Object.assign(e.p,{imax:o.imax,r:o.r,x:o.x})}
+}
+
+let net=null;
+const KEY='scadabc-net';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(net))}catch(e){}};
+const N=id=>net.nodes.find(n=>n.id===id),E=id=>net.edges.find(e=>e.id===id);
+const nid=()=>'x'+(++net.uid);
+function freeName(pre,list){
+ const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)(?!\\d)'),used=new Set();
+ for(const o of list){const m=re.exec(o.name);if(m)used.add(+m[1])}
+ let k=1;while(used.has(k))k++;return pre+k;
+}
+function mkNode(type,x,y,p,name){
+ const n={id:nid(),type,x,y,name:name||freeName(TYPES[type].pre,net.nodes),p:{...TYPES[type].def(),...(p||{})}};
+ net.nodes.push(n);return n;
+}
+let newKind='auto';
+function mkEdge(a,b,p){
+ const v=common(a,b),sub=a.type==='tr'||b.type==='tr'||(a.type==='bus'&&b.type==='bus');
+ const kind=newKind!=='auto'&&!sub?newKind:(sub||v<1?'cab':'LEA');
+ const e={id:nid(),a:a.id,b:b.id,cb:1,name:freeName('L',net.edges),p:{kind,len:sub?(v<1?0.02:0.1):(v>=100?20:v>=10?8:0.3),...EDEF(v,kind),...(p||{})}};
+ if(sub&&(a.type==='tr'||b.type==='tr')&&!(p&&p.imax)){e.p.auto=1;sizeLinks(a.type==='tr'?a:b)}
+ net.edges.push(e);sizeLinks(a.type==='tr'?a:b.type==='tr'?b:null);return e;
+}
+function example(){
+ net={nodes:[],edges:[],seq:{},uid:0};
+ const s=mkNode('src',300,40,{},'Grid 110 kV');
+ const t1=mkNode('tr',300,125,{kind:'110/20',sn:25000,uk:10,tap:2},'T1 substation');
+ const b20=mkNode('bus',300,200,{un:20,w:300},'Bus 20 kV substation');
+ const t2=mkNode('tr',220,350,{kind:'20/0.4',sn:630,uk:4.5,tap:1},'T2 distribution');
+ const b04=mkNode('bus',220,430,{un:0.4,w:280},'Bus 0.4 kV');
+ const bl=mkNode('bloc',130,540,{et:10,ap:4,kw:1.6,pv:1,kwp:120},'Block A');
+ const cs=mkNode('case',320,540,{nr:40,kw:2.2},'Estate 1');
+ const ind=mkNode('ind',460,350,{un:20,pk:2500,prof:'com'},'Shopping district');
+ mkEdge(s,t1);mkEdge(t1,b20);
+ mkEdge(b20,t2,{kind:'LEA',len:12,...EDEF(20,'LEA')});
+ mkEdge(b20,ind,{kind:'LEA',len:6,...EDEF(20,'LEA')});
+ mkEdge(t2,b04);mkEdge(b04,bl,{len:0.3});mkEdge(b04,cs,{kind:'LEA',len:0.3,...EDEF(0.4,'LEA')});
+ net.seq={src:1,tr:2,bus:2,bloc:1,case:1,ind:1,L:7};
+ return net;
+}
+/* aceeași rețea în RO și EN: numele puse automat se traduc la încărcare */
+const NM=[['Sistem 110 kV','Grid 110 kV'],['T1 stație','T1 substation'],['Bara 20 kV stație','Bus 20 kV substation'],['T2 PT','T2 distribution'],['Bara 0,4 kV PT','Bus 0.4 kV'],['Bloc A','Block A'],['Zona comercială','Shopping district']];
+const NPRE=[['Sistem ','Grid '],['Bara ','Bus '],['Cartier ','Estate '],['Bloc ','Block '],['Parc PV ','Solar park '],['Consumator ','Load '],['Școala ','School '],['Birouri ','Offices '],['Magazin ','Shop '],['Fabrica ','Factory '],['Centru de date ','Data centre '],['Parc eolian ','Wind farm '],['CET ','CHP '],['CNE ','NPP '],['CHE ','Hydro ']];
+function tn(s,to){if(s==='Cartier Viilor')s='Cartier 1';const a=to==='en'?0:1,b=1-a;for(const m of NM)if(s===m[a])return m[b];
+ for(const p of NPRE)if(s.startsWith(p[a])&&/^(\d+|[A-Z])$/.test(s.slice(p[a].length)))return p[b]+s.slice(p[a].length);return s}
+try{net=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){net=null}
+if(net&&Array.isArray(net.nodes))for(const n of net.nodes)if(typeof n.name==='string')n.name=tn(n.name,'en');
+if(!net||!Array.isArray(net.nodes)||!Array.isArray(net.edges))example();
+else{for(const e of net.edges){const a=N(e.a),b=N(e.b);if(!a||!b)continue;const v=common(a,b);if(v==null)continue;if(e.p.kind!=='LEA')e.p.kind='cab';
+  if(e.p.auto===undefined&&(a.type==='tr'||b.type==='tr')&&e.p.len<=0.2)e.p.auto=1;
+  const o=fromI(v,e.p.kind,e.p.imax||EDEF(v,e.p.kind).imax);Object.assign(e.p,{imax:o.imax,r:o.r,x:o.x})}
+ for(const n of net.nodes){sizeLinks(n);0}}
+
+/* ---------- undo ---------- */
+const undo=[];let lastSnap=0,lastKey='';
+function snap(key){const now=Date.now();if(key&&key===lastKey&&now-lastSnap<1500){lastSnap=now;return}lastKey=key||'';lastSnap=now;undo.push(JSON.stringify(net));if(undo.length>60)undo.shift()}
+
+/* ---------- simulation ---------- */
+const st={t:0,run:false,started:false,speed:10,cloud:0.2,F:{},rep:60,hist:[],logs:[],tm:{},pvOff:{},R:null,last:{}};
+const nz={l:1,c:.3,w:.5};
+
+function load(n,h){
+ const p=n.p,s=sun(h)*(1-st.cloud*nz.c),off=st.pvOff[n.id]>0||st.F['pv:'+n.id];
+ let pl=0,pv=0;
+ if(n.type==='pv'){if(!off&&!st.F['g:'+n.id])pv=p.kwp*s}
+ else if(n.type==='case'){pl=p.nr*p.kw*0.8*fRes((h+0.4)%24)*nz.l;if(p.pv&&!off)pv=p.nr*p.kwp*s}
+ else if(n.type==='bloc'){pl=p.et*p.ap*p.kw*0.9*fRes(h)*nz.l;if(p.pv&&!off)pv=p.kwp*s}
+ else if(n.type==='ind'){pl=p.pk*(p.prof==='ind'?fInd(h):fCom(h))*nz.l}
+ else if(PROF[n.type])pl=p.pk*PROF[n.type](h)*nz.l;
+ else if(isGen(n)&&!off&&!st.F['g:'+n.id]){
+  if(n.type==='wind')pv=p.pn*Math.min(1,Math.max(0,(nz.w-0.12)/0.6))**2.2;
+  else if(n.type==='hydro')pv=p.pn*p.sp/100*(p.peak?Math.min(1,0.35+0.65*(fRes(h)-0.28)/0.75):1);
+  else pv=p.pn*p.sp/100*(n.type==='chp'?0.92+0.08*Math.cos((h-6)/24*2*Math.PI):1);
+ }
+ const q=pl*Math.tan(Math.acos(Math.min(1,p.cos||1)));
+ return {pl,pv,P:pl-pv,Q:q};
+}
+
+function compute(){
+ const h=(st.t/60)%24,R={n:{},e:{},pe:{},el:{},warn:[],root:null,lossL:0,lossT:0,pc:0,pg:0,imp:0};
+ for(const n of net.nodes)R.n[n.id]={on:false,U:0,lvl:volts(n)[0],P:0,Q:0,pl:0,pv:0,fp:0,fq:0,ld:0};
+ const srcs=net.nodes.filter(n=>n.type==='src');
+ if(!srcs.length){R.warn.push('Add a source (the 110 kV grid) to supply the network.');return R}
+ if(srcs.length>1)R.warn.push('For now only the first source is used; the others are ignored.');
+ const root=srcs[0];R.root=root.id;
+ if(st.F['src:'+root.id])return R;
+ const adj=new Map(net.nodes.map(n=>[n.id,[]]));
+ for(const e of net.edges)if(e.cb&&adj.has(e.a)&&adj.has(e.b)){adj.get(e.a).push([e.b,e]);adj.get(e.b).push([e.a,e])}
+ const order=[root.id],par={},seen=new Set([root.id]);
+ for(let i=0;i<order.length;i++){const id=order[i];for(const [o,e] of adj.get(id)){if(e===R.pe[id])continue;if(seen.has(o)){if(R.pe[o]!==e)R.e[e.id]={loop:true};continue}seen.add(o);par[o]=id;R.pe[o]=e;order.push(o)}}
+ for(const id of order){const r=R.n[id],L=load(N(id),h);r.on=true;Object.assign(r,L)}
+ for(let i=order.length-1;i>=0;i--){
+  const id=order[i],r=R.n[id],n=N(id);r.fp+=r.P;r.fq+=r.Q;R.pc+=r.pl;R.pg+=r.pv;
+  if(n.type==='tr'){const sn=n.p.sn,k=Math.hypot(r.fp,r.fq)/sn,cu=0.01*sn*k*k,fe=0.0015*sn;r.tl=cu+fe;r.fp+=cu+fe;r.fq+=n.p.uk/100*sn*k*k;R.lossT+=cu+fe}
+  const p=par[id];
+  if(p){const e=R.pe[id],v=common(n,N(p)),I=Math.hypot(r.fp,r.fq)/(Math.sqrt(3)*v),l=3*I*I*e.p.r*e.p.len/1000,lq=3*I*I*e.p.x*e.p.len/1000;R.el[e.id]=l;R.lossL+=l;R.n[p].fp+=r.fp+l;R.n[p].fq+=r.fq+lq}
+ }
+ const rt=R.n[root.id];R.imp=rt.fp;rt.U=root.p.un*root.p.k/100*(st.F['low:'+root.id]?0.92:1);rt.lvl=root.p.un;
+ for(const id of order.slice(1)){
+  const n=N(id),p=N(par[id]),e=R.pe[id],v=common(n,p),rp=R.n[p.id];
+  let Us=rp.U;
+  if(p.type==='tr'&&Math.abs(v-rp.lvl)>1e-6){
+   const hv=volts(p)[0],stp=hv>=100?0.0125:0.025,tf=1+p.p.tap*stp,sn=p.p.sn/1000;
+   const Rt=0.01*v*v/sn,Xt=p.p.uk/100*v*v/sn,U0=Us*(v/rp.lvl)*(v<rp.lvl?tf:1/tf);
+   Us=U0-(rp.fp*Rt+rp.fq*Xt)/(Math.max(U0,0.05*v)*1000);
+  }
+  Us=Math.max(Us,0.05*v);
+  const r=R.n[id],Rl=e.p.r*e.p.len,Xl=e.p.x*e.p.len;
+  r.U=Math.max(0,Us-(r.fp*Rl+r.fq*Xl)/(Us*1000));r.lvl=v;
+  const I=Math.hypot(r.fp,r.fq)/(Math.sqrt(3)*Us);
+  R.e[e.id]={on:true,I,ld:I/e.p.imax*100,loss:R.el[e.id]||0,P:r.fp,dir:e.a===p.id?1:-1,v};
+ }
+ for(const n of net.nodes)if(n.type==='tr'){const r=R.n[n.id];if(r.on)r.ld=Math.hypot(r.fp,r.fq)/n.p.sn*100}
+ return R;
+}
+
+function log(m){st.logs.unshift([st.t,m]);if(st.logs.length>80)st.logs.pop();renderLog()}
+function trip(e,m){if(e&&e.cb){e.cb=0;log(m);return true}return false}
+const adjE=id=>net.edges.filter(e=>e.a===id||e.b===id).map(e=>e.id);
+
+function FL(){
+ const L=[],nm=id=>N(id)?.name||'?';
+ for(const n of net.nodes){
+  if(n.type==='src'){L.push({k:'src:'+n.id,n:'Loss of source '+n.name,d:'The whole network loses supply until the source returns.',tr:[]});L.push({k:'low:'+n.id,n:'Low voltage at '+n.name,d:'The source voltage drops by 8 %. Nothing trips, but alarms may appear.',tr:[]})}
+  if(n.type==='tr')L.push({k:'n:'+n.id,n:'Internal fault in '+n.name,d:'Gas (Buchholz) protection trips the transformer breakers.',tr:adjE(n.id)});
+  if(isLoad(n))L.push({k:'n:'+n.id,n:'Short circuit in the installation of '+n.name,d:'The breaker supplying '+n.name+' trips.',tr:adjE(n.id)});
+  if(n.type==='case'||n.type==='bloc'){if(n.p.pv)L.push({k:'pv:'+n.id,n:'PV inverter fault at '+n.name,d:'The PV stops producing until it is repaired.',tr:[]})}
+  else if(isGen(n))L.push({k:'g:'+n.id,n:'Emergency shutdown at '+n.name,d:'The plant goes offline and produces nothing until repaired. The missing power comes from the grid.',tr:[]});
+ }
+ for(const e of net.edges)L.push({k:'e:'+e.id,n:'Short circuit on line '+e.name+' ('+nm(e.a)+' – '+nm(e.b)+')',d:'Overcurrent protection trips the line breaker.',tr:[e.id]});
+ return L;
+}
+function cleanF(){const ks=new Set(FL().map(x=>x.k));for(const k in st.F)if(!ks.has(k))delete st.F[k];renderFaults()}
+function faultOn(e){const x=FL().find(x=>st.F[x.k]&&x.tr.includes(e.id));if(x&&e.cb)trip(e,'Closing onto a fault: line '+e.name+' trips immediately.')}
+function resolve(k,auto){
+ const x=FL().find(x=>x.k===k);delete st.F[k];if(!x){renderFaults();return}
+ log((auto?'The crew repaired: ':'Fault cleared manually: ')+x.n+'.');
+ for(const id of x.tr){const e=E(id);if(e&&!e.cb){e.cb=1;log('Line '+e.name+' reclosed after the repair.')}}
+ renderFaults();save();
+}
+
+function alarms(R){
+ const a=[];if(!R)return a;
+ for(const w of R.warn)a.push(['w',w]);
+ for(const n of net.nodes){const r=R.n[n.id];if(!r)continue;
+  if(isCons(n)&&!r.on)a.push(['w',n.name+' has no supply']);
+  if(r.on&&n.type!=='tr'){const pu=r.U/r.lvl;if(pu<0.9)a.push(['b','Low voltage at '+n.name+': '+fmtU(r.U)]);else if(pu>1.1)a.push(['b','Overvoltage at '+n.name+': '+fmtU(r.U)])}
+  if(n.type==='tr'&&r.on){if(r.ld>100)a.push(['b',n.name+' overloaded: '+f(r.ld,0)+' %']);else if(r.ld>90)a.push(['w',n.name+' loaded at '+f(r.ld,0)+' %'])}
+  if(st.pvOff[n.id]>0)a.push(['w',(n.type==='case'||n.type==='bloc'?'The PV at ':'')+n.name+' is disconnected after an overvoltage: back in ~'+Math.ceil(st.pvOff[n.id])+' min']);
+ }
+ for(const e of net.edges){const r=R.e[e.id];
+  if(!e.cb)a.push(['w','Breaker of line '+e.name+' is open']);
+  if(r&&r.loop)a.push(['w','Line '+e.name+' closes a loop: for now it is treated as open']);
+  if(r&&r.on){if(r.ld>100)a.push(['b','Line '+e.name+' is overloaded: '+f(r.I,0)+' A'+(r.ld<=130?' (trips in ~'+Math.max(1,Math.ceil(20-(st.tm['ol'+e.id]||0)))+' min)':'')]);else if(r.ld>90)a.push(['w','Line '+e.name+' is close to its limit: '+f(r.I,0)+' A'])}
+ }
+ return a;
+}
+
+function step(dt){
+ st.t+=dt;
+ const sc=Math.sqrt(Math.max(dt,0.01)/5);
+ nz.l=Math.min(1.12,Math.max(0.88,nz.l+(Math.random()-0.5)*0.05*sc));
+ nz.c=Math.min(1,Math.max(0,nz.c+(Math.random()-0.5)*0.15*sc));
+ nz.w=Math.min(1,Math.max(0,nz.w+(Math.random()-0.5)*0.12*sc));
+ for(const k in st.F){st.F[k]-=dt;if(st.F[k]<=0)resolve(k,true)}
+ for(const x of FL())if(st.F[x.k])for(const id of x.tr){const e=E(id);if(e&&e.cb)trip(e,'Closing onto a fault: line '+e.name+' trips again.')}
+ for(const id in st.pvOff){st.pvOff[id]-=dt;if(st.pvOff[id]<=0){delete st.pvOff[id];const n=N(id);if(n)log('The PV at '+n.name+' has reconnected.')}}
+ let R=compute(),ch=false;
+ for(const e of net.edges){const r=R.e[e.id],k='ol'+e.id;
+  if(r&&r.on&&r.I>e.p.imax*1.3){st.tm[k]=0;ch=trip(e,'Overcurrent protection tripped line '+e.name+' ('+f(r.I,0)+' A).')||ch;continue}
+  st.tm[k]=r&&r.on&&r.I>e.p.imax?(st.tm[k]||0)+dt:0;
+  if(st.tm[k]>20){st.tm[k]=0;ch=trip(e,'Sustained overload on line '+e.name+' ('+f(r.I,0)+' A, above '+e.p.imax+' A for 20 min): protection tripped the line.')||ch}}
+ for(const n of net.nodes){const r=R.n[n.id],k='tr'+n.id,o='ov'+n.id;
+  if(n.type==='tr'){st.tm[k]=r.on&&r.ld>120?(st.tm[k]||0)+dt:0;if(st.tm[k]>30){st.tm[k]=0;ch=trip(R.pe[n.id],'Sustained overload on '+n.name+': protection disconnected it.')||ch}}
+  if(hasProd(n)){st.tm[o]=r.on&&r.pv>0&&r.U/r.lvl>1.1?(st.tm[o]||0)+dt:0;if(st.tm[o]>10){st.tm[o]=0;st.pvOff[n.id]=30;log((isGen(n)&&n.type!=='pv'?'Overvoltage protection disconnected '+n.name:'The PV inverters at '+n.name+' disconnected because of overvoltage')+'.');ch=true}}
+ }
+ if(ch){R=compute();save()}
+ st.R=R;
+ const now={};
+ for(const [lv,m] of alarms(R)){const k=m.split(':')[0];if(lv==='b'&&!st.last[k])log('Alarm: '+m);now[k]=lv==='b'?2:1}
+ for(const k in st.last)if(!now[k]&&st.last[k]===2)log('Revenire: '+k);
+ st.last=now;
+ const H=st.hist;
+ if(!H.length||st.t-H[H.length-1].t>=2){
+  const s={t:st.t,u:{},l:{},pc:0,pv:0,pi:0};
+  for(const n of net.nodes){const r=R.n[n.id];if(isCons(n))s.u[n.id]=r.on?r.U/r.lvl*100:null;if(n.type==='tr'&&r.on)s.l[n.id]=r.ld}
+  for(const e of net.edges){const r=R.e[e.id];if(r&&r.on)s.l[e.id]=r.ld}
+  s.pc=R.pc;s.pv=R.pg;s.pi=R.root&&R.n[R.root].on?R.imp:0;
+  H.push(s);while(H.length&&H[0].t<st.t-1440)H.shift();
+ }
+}
+
+/* ---------- drawing ---------- */
+const ws=$('#ws'),vp=$('#vp');
+const view={tx:20,ty:20,z:1};
+let sel=null,connA=null,conn=false,fitted=false;
+const SZ=n=>{switch(n.type){case 'src':return[76,40];case 'bus':return[n.p.w,8];case 'tr':return[28,50];case 'case':return[100,40];case 'bloc':return[54,Math.min(n.p.et,14)*9+10];case 'pv':return[50,30];case 'school':return[92,52];case 'univ':return[116,56];case 'office':return[48,88];case 'shop':return[64,42];case 'mall':return[116,48];case 'factory':return[96,60];case 'dc':return[96,50];case 'wind':return[60,92];case 'chp':return[104,76];case 'nuc':return[118,78];case 'hydro':return[118,62];default:return[74,44]}};
+function anc(n,o){const [w,h]=SZ(n);if(n.type==='bus')return[Math.min(Math.max(o.x,n.x-w/2+10),n.x+w/2-10),n.y];return[n.x,o.y>n.y?n.y+h/2:n.y-h/2]}
+function geo(e){
+ const a=N(e.a),b=N(e.b),[ax,ay]=anc(a,b),[bx,by]=anc(b,a),atB=b.type==='bus'&&a.type!=='bus';
+ let d,lx,ly,an='middle',cb;
+ if(Math.abs(ay-by)<8){
+  const s=Math.sign(bx-ax)||1;d=`M${ax} ${ay}H${bx}`;lx=(ax+bx)/2;ly=ay-8;
+  cb=atB?[bx-s*18,by]:[ax+s*18,ay];
+ }else{
+  const my=(ay+by)/2;d=`M${ax} ${ay}V${my}H${bx}V${by}`;
+  if(Math.abs(ax-bx)<4){lx=ax+9;ly=my+4;an='start'}else{lx=(ax+bx)/2;ly=my-6}
+  cb=atB?[bx,by+Math.sign(my-by)*Math.min(18,Math.abs(my-by)/2)]:[ax,ay+Math.sign(my-ay)*Math.min(18,Math.abs(my-ay)/2)];
+ }
+ return {d,lx,ly,an,cb};
+}
+function body(n){
+ const p=n.p,[w,h]=SZ(n);
+ switch(n.type){
+ case 'src':return `<rect class="nf" x="-38" y="-20" width="76" height="40" rx="8"/><path d="M-18 0c6-13 12-13 18 0s12 13 18 0" stroke="#fff" stroke-width="3" fill="none"/>`;
+ case 'bus':return `<rect class="nf" x="${-w/2}" y="-4" width="${w}" height="8" rx="3"/>`;
+ case 'tr':return `<circle class="tw t1" cx="0" cy="-11" r="13"/><circle class="tw t2" cx="0" cy="11" r="13"/>`;
+ case 'case':return [-34,0,34].map(cx=>`<polygon points="${cx-15},-4 ${cx},-18 ${cx+15},-4" fill="#e5484d"/>${p.pv?`<polygon points="${cx+1},-16 ${cx+12},-6 ${cx+6},-6 ${cx-4},-13" fill="#14b8a6"/>`:''}<rect x="${cx-12}" y="-4" width="24" height="22" class="wall"/><rect class="ehw" x="${cx-4}" y="2" width="8" height="8"/>`).join('');
+ case 'bloc':{const e=Math.min(p.et,14);let s=`<rect x="-27" y="${-h/2}" width="54" height="${h}" rx="2" class="wall"/>`;if(p.pv)s+=`<rect x="-23" y="${-h/2-6}" width="46" height="6" fill="#14b8a6"/>`;for(let r=0;r<e;r++)for(let c=0;c<4;c++)s+=`<rect class="ewin" x="${-22+c*12}" y="${-h/2+5+r*9}" width="8" height="5"/>`;return s}
+ case 'pv':return `<polygon points="-22,14 18,14 24,-14 -16,-14" fill="#14b8a6" stroke="#0c6b62" stroke-width="1.5"/><path d="M-8 -14l-6 28M4 -14l-6 28M14 -14l-6 28M-20 0h42" stroke="#0c6b62"/>`;
+ case 'school':{let w='';for(const y of [-6,8])for(const x of [-36,-24,-12,6,18,30])if(!(y===8&&x===6))w+=`<rect class="ewin" x="${x}" y="${y}" width="7" height="8"/>`;
+  return `<rect x="-42" y="-12" width="84" height="38" fill="#f2c14e"/><polygon points="-46,-12 0,-26 46,-12" fill="#c0392b"/><circle cx="0" cy="-17" r="4.5" fill="#fff"/><path d="M0 -17v-3M0 -17h2.5" stroke="#333" stroke-width="1"/>${w}<rect x="-6" y="8" width="12" height="18" fill="#7b4a2a"/><rect x="-46" y="24" width="92" height="3" fill="#8c7b6b"/>`}
+ case 'univ':{let c='';for(let i=0;i<8;i++)c+=`<rect x="${-46+i*12.6}" y="-8" width="6" height="28" fill="#f8f5ee"/>`;
+  return `<rect x="-54" y="-10" width="108" height="32" fill="#cdbfa6"/>${c}<polygon points="-58,-9 0,-28 58,-9" fill="#e8dfcc" stroke="#a89878"/><rect x="-58" y="-11" width="116" height="4" fill="#b8a888"/><rect x="-58" y="20" width="116" height="4" fill="#a89878"/><rect x="-54" y="24" width="108" height="4" fill="#968766"/>`}
+ case 'office':{let w='';for(let r=0;r<10;r++)for(let c=0;c<4;c++)w+=`<rect class="gwin" x="${-19+c*10}" y="${-38+r*8}" width="8" height="6"/>`;
+  return `<line x1="6" y1="-44" x2="6" y2="-52" stroke="#64748b" stroke-width="2"/><rect x="-22" y="-42" width="44" height="86" fill="#1f5f8b"/>${w}<polygon points="-22,-42 -6,-42 -22,-14" fill="#fff" opacity=".22"/><polygon points="22,10 22,30 4,44 -12,44" fill="#fff" opacity=".12"/>`}
+ case 'shop':{let a='';for(let i=0;i<8;i++)a+=`<polygon points="${-30+i*7.5},-6 ${-22.5+i*7.5},-6 ${-21.5+i*7.5},-18 ${-28+i*7.5},-18" fill="${i%2?'#fff':'#e5484d'}"/>`;
+  return `<rect x="-28" y="-6" width="56" height="28" fill="#fff3e0" stroke="#d4b896"/>${a}<rect class="ewin" x="-22" y="0" width="22" height="14"/><rect x="6" y="2" width="14" height="20" fill="#7b4a2a"/>`}
+ case 'mall':{let w='';for(let i=0;i<6;i++)w+=`<rect class="gwin" x="${-50+i*17}" y="-2" width="12" height="10"/>`;
+  return `<rect x="-56" y="-18" width="112" height="42" rx="3" fill="#e9e4f5"/><rect x="-56" y="-18" width="112" height="12" rx="3" fill="#9b51e0"/><text x="0" y="-9" text-anchor="middle" style="font:700 9px Barlow,sans-serif;fill:#fff;letter-spacing:2px">MALL</text>${w}<rect x="-14" y="10" width="28" height="14" fill="#8ecae6" stroke="#5b8fa8"/><line x1="0" y1="10" x2="0" y2="24" stroke="#5b8fa8"/>`}
+ case 'factory':return `<path d="M-46 30V-2L-30 -14V-2L-14 -14V-2L2 -14V-2L18 -14V30Z" fill="#7f8c99"/><rect x="24" y="-30" width="10" height="60" fill="#8a96a3"/><rect x="24" y="-26" width="10" height="4" fill="#e5484d"/><rect x="18" y="4" width="28" height="26" fill="#6b7785"/>${[-40,-24,-8,8].map(x=>`<rect class="ewin" x="${x}" y="8" width="10" height="7"/>`).join('')}<g class="smk">${[0,1,2].map(i=>`<circle class="pf" cx="${29+i*3}" cy="-34" r="${4+i}" fill="#b8c0c8" style="animation-delay:${i}s"/>`).join('')}</g>`;
+ case 'dc':{let r='';for(let i=0;i<9;i++)r+=`<rect x="${-40+i*9}" y="-6" width="6" height="26" fill="#1a202c"/><circle class="led" cx="${-37+i*9}" cy="${-2+(i%3)*7}" r="1.3" fill="${i%2?'#14b8a6':'#2f80ed'}" style="animation-delay:${(i*0.37)%1.2}s"/>`;
+  return `<rect x="-48" y="-14" width="96" height="40" rx="3" fill="#2d3748"/>${r}${[-30,0,30].map(x=>`<circle cx="${x}" cy="-19" r="6" fill="#4a5568"/><path d="M${x-4} -19h8M${x} -23v8" stroke="#a0aec0"/>`).join('')}<rect x="-48" y="22" width="96" height="4" fill="#14b8a6"/>`}
+ case 'wind':return `<polygon points="-3.5,46 3.5,46 1.6,-22 -1.6,-22" fill="light-dark(#e5e7eb,#cbd5e1)" stroke="#94a3b8"/><g transform="translate(0,-24)"><g class="blades">${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M0 0C3 -8 3 -20 0 -34C-2 -20 -2 -8 0 0Z" fill="#f8fafc" stroke="#94a3b8"/>`).join('')}${window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'':'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>'}</g><circle r="3.2" fill="#94a3b8"/></g><rect x="-20" y="44" width="40" height="3" rx="1.5" fill="#86a37a"/>`;
+ case 'chp':return `<rect x="-50" y="-4" width="62" height="34" fill="#a0aec0"/><rect x="-50" y="-8" width="62" height="5" fill="#718096"/>${[-44,-30,-16,-2].map(x=>`<rect class="ewin" x="${x}" y="4" width="8" height="10"/>`).join('')}<rect x="20" y="-34" width="12" height="64" fill="#e2e8f0" stroke="#a0aec0"/>${[-30,-18,-6].map(y=>`<rect x="20" y="${y}" width="12" height="5" fill="#e5484d"/>`).join('')}<path d="M12 22H48V30" stroke="#c98a00" stroke-width="3" fill="none"/><g class="smk">${[0,1,2].map(i=>`<circle class="pf" cx="${26+i*4}" cy="-38" r="${5+i}" fill="#cbd5e0" style="animation-delay:${i}s"/>`).join('')}</g>`;
+ case 'nuc':{const tw=x=>`<path d="M${x-15} 38C${x-8} 12 ${x-8} 0 ${x-11} -24L${x+11} -24C${x+8} 0 ${x+8} 12 ${x+15} 38Z" fill="#dfe5ea" stroke="#9aa5ae"/>`;
+  return `${tw(-38)}${tw(-6)}<path d="M22 38V12A14 14 0 0 1 50 12V38Z" fill="#eef2f6" stroke="#9aa5ae"/><rect x="22" y="22" width="28" height="4" fill="#e5484d"/><g class="smk">${[-38,-6].map(x=>[0,1,2].map(i=>`<circle class="pf" cx="${x-4+i*4}" cy="-28" r="${7+i*2}" fill="#fff" stroke="#e2e8f0" style="animation-delay:${i*0.9}s"/>`).join('')).join('')}</g>`}
+ case 'hydro':return `<polygon points="-58,-16 -8,-16 -8,30 -58,30" fill="#4fa3d8"/><path d="M-58 -12q6 -3 12 0t12 0t12 0t12 0" stroke="#bfe3f5" fill="none"/><polygon points="-10,-24 4,-24 18,30 -10,30" fill="#a8a29e" stroke="#78716c"/><path d="M6 -14l9 38M1 -14l9 40" stroke="#e7f5fc" stroke-width="2" class="spill"/><rect x="20" y="10" width="26" height="14" fill="#cbd5e1" stroke="#94a3b8"/><polygon points="16,24 58,24 58,30 16,30" fill="#4fa3d8"/>`;
+ default:return `<path class="nf" d="M-37 22V-4L-23 -16V-4L-9 -16V-4L5 -16V-4L19 -16V-22H28V22Z"/>`;
+ }
+}
+function nodeHTML(n){
+ const [w,h]=SZ(n),on=sel&&sel.k==='n'&&sel.id===n.id,ca=connA===n.id;
+ let lab;
+ if(n.type==='bus')lab=`<text class="nlab" x="${-w/2}" y="-11">${esc(n.name)}</text><text class="nval" id="nv-${n.id}" x="${w/2}" y="-11" text-anchor="end"></text>`;
+ else if(n.type==='tr'||n.type==='src')lab=`<text class="nlab" x="${n.type==='src'?46:20}" y="-4">${esc(n.name)}</text><text class="nval" id="nv-${n.id}" x="${n.type==='src'?46:20}" y="12"></text>`;
+ else lab=`<text class="nlab" x="0" y="${h/2+15}" text-anchor="middle">${esc(n.name)}</text><text class="nval" id="nv-${n.id}" x="0" y="${h/2+30}" text-anchor="middle"></text>`;
+ return `<g class="nd${ca?' conA':''}" id="n-${n.id}" data-n="${n.id}" transform="translate(${n.x},${n.y})"><rect x="${-w/2-10}" y="${-h/2-10}" width="${w+20}" height="${h+20}" fill="transparent"/>${body(n)}${on||ca?`<rect class="selr" x="${-w/2-7}" y="${-h/2-7}" width="${w+14}" height="${h+14}" rx="6"/>`:''}${lab}</g>`;
+}
+function draw(){
+ const es=net.edges.filter(e=>N(e.a)&&N(e.b)),G=es.map(e=>[e,geo(e)]);
+ vp.innerHTML=G.map(([e,g])=>`<g data-e="${e.id}"><path class="ehit" d="${g.d}"/><path class="ew${e.p.kind==='cab'?' cabl':''}${sel&&sel.k==='e'&&sel.id===e.id?' es':''}" id="ew-${e.id}" d="${g.d}"/>${e.p.kind==='cab'?`<path class="ein" d="${g.d}"/>`:''}<path class="fl off" id="ef-${e.id}" d="${g.d}"/><text class="elab" id="ev-${e.id}" x="${g.lx}" y="${g.ly}" text-anchor="${g.an}">${esc(e.name)}</text></g>`).join('')
+  +net.nodes.map(nodeHTML).join('')
+  +G.map(([e,g])=>`<g class="cb${e.cb?'':' open'}" id="cb-${e.id}" data-cb="${e.id}" transform="translate(${g.cb[0]},${g.cb[1]})"><rect x="-15" y="-15" width="30" height="30" fill="transparent"/><rect class="k" x="-7" y="-7" width="14" height="14" rx="2"/><line x1="-7" y1="7" x2="7" y2="-7"/></g>`).join('');
+ upd();
+}
+function applyView(){vp.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.z})`);$('#gridp').setAttribute('patternTransform',`translate(${view.tx} ${view.ty}) scale(${view.z})`)}
+function fit(){
+ const r=ws.getBoundingClientRect();if(!r.width||!net.nodes.length){applyView();return}
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const n of net.nodes){const [w,h]=SZ(n);x0=Math.min(x0,n.x-w/2);x1=Math.max(x1,n.x+w/2);y0=Math.min(y0,n.y-h/2-14);y1=Math.max(y1,n.y+h/2+34)}
+ const z=Math.min(1.6,Math.max(0.3,Math.min((r.width-30)/(x1-x0),(r.height-30)/(y1-y0))));
+ view.z=z;view.tx=r.width/2-(x0+x1)/2*z;view.ty=r.height/2-(y0+y1)/2*z;applyView();
+}
+const lvlCol=v=>`var(--${LVC(v)})`;
+function upd(){
+ const R=st.R||(st.R=compute());
+ for(const e of net.edges){
+  const r=R.e[e.id],a=N(e.a),b=N(e.b);if(!a||!b)continue;
+  const v=common(a,b),on=!!(r&&r.on),col=on?lvlCol(v):'var(--dead)';
+  const ew=$('#ew-'+e.id);if(!ew)continue;
+  ew.style.setProperty('--c',col);
+  const cb=$('#cb-'+e.id);cb.style.setProperty('--c',on||R.n[e.a]?.on||R.n[e.b]?.on?lvlCol(v):'var(--dead)');cb.classList.toggle('open',!e.cb);
+  const fl=$('#ef-'+e.id);fl.classList.toggle('off',!on||Math.abs(r.P)<0.5);if(on)fl.classList.toggle('rev',r.dir*r.P<0);
+  const t=$('#ev-'+e.id);t.textContent=e.name+(on?' · '+f(r.I,0)+' A':'');t.classList.toggle('bad',on&&r.ld>100);
+ }
+ const h=(st.t/60)%24,night=!(h>8&&h<16.5),lv=fRes(h);
+ for(const n of net.nodes){
+  const r=R.n[n.id],el=$('#n-'+n.id);if(!el||!r)continue;
+  const vs=volts(n);el.style.setProperty('--c',r.on?lvlCol(vs[0]):'var(--dead)');
+  if(n.type==='tr'){el.style.setProperty('--c1',r.on?lvlCol(vs[0]):'var(--dead)');el.style.setProperty('--c2',r.on?lvlCol(vs[1]):'var(--dead)')}
+  const t=$('#nv-'+n.id),pu=r.on?r.U/r.lvl:1;let s='';
+  if(!r.on)s=n.type==='bus'||n.type==='tr'||n.type==='src'?'0':'no supply';
+  else if(n.type==='tr')s=f(r.ld,0)+' %';
+  else if(n.type==='bus'||n.type==='src')s=fmtU(r.U);
+  else if(isGen(n))s=fmtU(r.U)+' · ↑ '+fmtP(r.pv);
+  else s=fmtU(r.U)+' · '+(r.P<0?'−':'')+fmtP(Math.abs(r.P));
+  t.textContent=s;t.setAttribute('class','nval'+(r.on&&(pu<0.9||pu>1.1||(n.type==='tr'&&r.ld>100))?' bad':''));
+  el.querySelectorAll('.gwin').forEach((w,i)=>w.style.fill=r.on&&((night&&((i*41)%100)/100<lv*0.7)||(!night&&n.type==='office'&&((i*29)%100)<15))?'#ffd23f':'');
+  if(isGen(n)){el.classList.toggle('idle',!(r.on&&r.pv>1));if(n.type==='wind'){const a=el.querySelector('animateTransform'),k=r.on&&n.p.pn?r.pv/n.p.pn:0,d=k>0.02?String(Math.round(Math.max(0.8,4-3*k)*10)/10)+'s':'indefinite';if(a&&a.getAttribute('dur')!==d)a.setAttribute('dur',d)}}
+  if(n.type==='bloc'||n.type==='school'||n.type==='shop'||n.type==='factory'||n.type==='chp')el.querySelectorAll('.ewin').forEach((w,i)=>w.style.fill=r.on&&night&&((i*37)%100)/100<lv*0.85?'#ffd23f':'');
+  if(n.type==='case')el.querySelectorAll('.ehw').forEach((w,i)=>w.style.fill=r.on&&night&&((i*53+11)%100)/100<lv?'#ffd23f':'');
+ }
+ bal(R);
+ $('#etime').textContent='Day '+(Math.floor(st.t/1440)+1)+' · '+hhmm(st.t);
+ $('#ealist').innerHTML=(A=>A.length?A.map(([l,m])=>`<li class="${l==='b'?'':'w'}">${esc(m)}</li>`).join(''):'<li class="ok">Everything within normal limits.</li>')(alarms(R));
+ $$('#eflist [data-fr]').forEach(e=>e.textContent=Math.max(1,Math.ceil(st.F[e.dataset.fr]||0)));
+ live();
+}
+
+function bal(R){
+ const el=$('#bal');if(!el)return;
+ const imp=R.imp,pg=R.pg,pc=R.pc,lo=R.lossL+R.lossT,net2=pg-pc-lo;
+ el.querySelector('.bh').textContent='Balance: '+(net2>=0?'+':'−')+fmtP(Math.abs(net2));el.querySelector('.bb').innerHTML=`<span>${imp>=0?'From grid':'Sent to grid'}</span><b>${fmtP(Math.abs(imp))}</b><span>Local generators</span><b>${fmtP(pg)}</b><span>Load demand</span><b>${fmtP(pc)}</b><span>Losses</span><b>${fmtP(lo)}</b><small>lines ${fmtP(R.lossL)} · transformers ${fmtP(R.lossT)}</small><span class="tot">${net2>=0?'Local surplus':'Local deficit'}</span><b class="tot ${net2>=0?'pos':'neg'}">${net2>=0?'+':'−'}${fmtP(Math.abs(net2))}</b><small>${!R.root||!R.n[R.root].on?'The network is not supplied from the grid.':net2>=0?'Generation covers load and losses; the rest goes to the grid.':'Generators are not enough; the difference comes from the grid.'}</small>`;
+}
+/* ---------- charts ---------- */
+function chart(c,series,lo,hi,lims){
+ const w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;if(!w)return;
+ c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+ const ink=getComputedStyle(c).color,L=40,W=w-46,T=8,H=h-30,t0=st.t-1440;
+ const X=v=>L+(v-t0)/1440*W,Y=v=>T+H-(v-lo)/(hi-lo)*H;
+ x.font='12px Barlow,sans-serif';x.fillStyle=ink;x.strokeStyle=ink;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=Y(v);x.globalAlpha=.12;x.beginPath();x.moveTo(L,yy);x.lineTo(L+W,yy);x.stroke();x.globalAlpha=.7;x.textAlign='right';x.fillText(f(v,0),L-5,yy+4)}
+ x.textAlign='center';
+ for(let m=Math.ceil(t0/360)*360;m<=st.t;m+=360)x.fillText(hhmm(m),Math.min(Math.max(X(m),L+14),L+W-14),h-5);
+ x.globalAlpha=1;
+ for(const v of lims){x.strokeStyle='#e5484d';x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(L,Y(v));x.lineTo(L+W,Y(v));x.stroke()}
+ x.setLineDash([]);x.lineWidth=2.2;
+ for(const [get,col] of series){x.strokeStyle=col;x.beginPath();let pen=false;
+  for(const p of st.hist){const v=get(p);if(v==null){pen=false;continue}const yy=Y(Math.min(hi,Math.max(lo,v)));if(pen)x.lineTo(X(p.t),yy);else{x.moveTo(X(p.t),yy);pen=true}}
+  x.stroke()}
+}
+const nice=v=>{const p=10**Math.floor(Math.log10(v||1)),n=v/p;return(n<=2?2:n<=5?5:10)*p};
+const legs={};
+function leg(id,items){const k=items.map(i=>i.join()).join('|');if(legs[id]===k)return;legs[id]=k;$(id).innerHTML=items.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}
+function charts(){
+ const cons=net.nodes.filter(isCons).slice(0,8);
+ leg('#eleg-u',[...cons.map((n,i)=>[n.name,COL[i]]),['±10 % limits','#e5484d']]);
+ chart($('#ec-u'),cons.map((n,i)=>[p=>p.u[n.id],COL[i]]),80,120,[90,110]);
+ const R=st.R,items=[...net.nodes.filter(n=>n.type==='tr'),...net.edges].map(o=>[o,(o.type?R.n[o.id]?.ld:R.e[o.id]?.ld)||0]).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+ leg('#eleg-l',[...items.map((o,i)=>[o.name,COL[i]]),['100 %','#e5484d']]);
+ let mx=100;for(const p of st.hist)for(const o of items)mx=Math.max(mx,p.l[o.id]||0);
+ chart($('#ec-l'),items.map((o,i)=>[p=>p.l[o.id]??null,COL[i]]),0,nice(mx*1.1),[100]);
+ let mp=50,mn=0;for(const p of st.hist){mp=Math.max(mp,p.pc,p.pv,p.pi);mn=Math.min(mn,p.pi)}
+ const K=mp>=3000?1000:1;$('#ec-p-u').textContent=K>1?'MW':'kW';
+ chart($('#ec-p'),[[p=>p.pc/K,'#e5484d'],[p=>p.pv/K,'#14b8a6'],[p=>p.pi/K,'#2f80ed']],mn<0?-nice(-mn/K):0,nice(mp/K),[]);
+}
+
+/* ---------- panel ---------- */
+function ctrls(o,isE){
+ const p=o.p,L=[],S=(k,l,u,mn,mx,s,d)=>L.push({t:'r',k,l,u,mn,mx,s,d}),Sel=(k,l,opts)=>L.push({t:'s',k,l,opts}),C=(k,l)=>L.push({t:'c',k,l});
+ if(isE){const v=common(N(o.a),N(o.b));Sel('kind','Type',[['LEA','Overhead line (OHL)'],['cab','Underground cable']]);S('len','Length','km',0,v>=100?100:v>=10?40:2,v<1?0.01:0.1,2);const [mn,mx]=crange(v,p.kind);S('imax','Current rating','A',mn,mx,5,0);L.push({t:'i'});return L}
+ switch(o.type){
+ case 'src':Sel('un','Nominal voltage',[[110,'110 kV'],[20,'20 kV']]);S('k','Source voltage','% of Un',90,110,0.5,1);break;
+ case 'bus':Sel('un','Voltage level',[[110,'110 kV'],[20,'20 kV'],[0.4,'0.4 kV']]);S('w','Busbar length (on the drawing)','px',80,600,10,0);break;
+ case 'tr':{const hv=p.kind==='110/20';Sel('kind','Type',[['110/20','110/20 kV (substation)'],['20/0.4','20/0.4 kV (distribution transformer)']]);S('sn','Rated power','kVA',hv?10000:100,hv?63000:1600,hv?1000:10,0);S('uk','Short-circuit voltage uk','%',3,14,0.5,1);S('tap','Tap ('+(hv?'1.25':'2.5')+' % / step)','',hv?-8:-2,hv?8:2,1,0);break}
+ case 'case':S('nr','Number of houses','',1,200,1,0);S('kw','Peak power per house','kW',0.5,8,0.1,1);C('pv','Houses with solar panels');if(p.pv)S('kwp','PV power per house','kWp',1,15,0.5,1);S('cos','Power factor','',0.8,1,0.01,2);break;
+ case 'bloc':S('et','Number of floors','',1,20,1,0);S('ap','Apartments per floor','',1,10,1,0);S('kw','Peak power per apartment','kW',0.5,6,0.1,1);C('pv','Solar panels on the roof');if(p.pv)S('kwp','PV power','kWp',5,400,5,0);S('cos','Power factor','',0.8,1,0.01,2);break;
+ case 'pv':{const [mn,mx,st2]=PRANGE(p.un);Sel('un','Connected at',UNS.pv.map(v=>[v,fmtN(v)]));S('kwp','Installed power','kWp',mn,mx,st2,0);break}
+ case 'school':case 'univ':case 'office':case 'shop':case 'mall':case 'factory':case 'dc':{const [mn,mx,st2]=PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pk','Peak power','kW',mn,mx,st2,0);S('cos','Power factor','',0.8,1,0.01,2);L.push({t:'n',x:NOTE[o.type]});break}
+ case 'wind':case 'chp':case 'nuc':case 'hydro':{const [mn,mx,st2]=o.type==='nuc'?[50000,1400000,1000]:PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pn','Installed power','kW',mn,mx,st2,0);if(o.type!=='wind')S('sp','Power set by the dispatcher','%',0,100,5,0);if(o.type==='hydro')C('peak','Produces more at peak load');L.push({t:'n',x:NOTE[o.type]});break}
+ case 'ind':{const m=p.un>=10;Sel('un','Connected at',[[20,'20 kV'],[0.4,'0.4 kV']]);S('pk','Peak power','kW',m?200:10,m?10000:800,m?50:5,0);Sel('prof','Working pattern',[['com','Commercial (daytime)'],['ind','Industrial (3 shifts)']]);S('cos','Power factor','',0.8,1,0.01,2);break}
+ }
+ return L;
+}
+const outTxt=(c,v)=>(c.u==='kW'||c.u==='kWp')&&v>=1000?f(v/1000,v>=10000?0:1)+' '+(c.u==='kW'?'MW':'MWp'):f(v,c.d)+(c.u?' '+c.u:'');
+function conInfo(o){
+ if(o.type==='bus')return 'A busbar can be 110 kV, 20 kV or 0.4 kV.';
+ if(o.type==='tr')return 'Its upper side connects at '+fmtN(volts(o)[0])+' and its lower side at '+fmtN(volts(o)[1])+'.';
+ if(o.type==='src')return 'The grid source can be 110 kV or 20 kV.';
+ const u=UNS[o.type]||[0.4];return 'Connects at: '+u.map(fmtN).join(' or ')+'.'+(u.length>1?' You choose below.':'');
+}
+const NOTE={school:'High load in the morning and at midday, almost nothing in the evening.',univ:'Long hours: lectures, laboratories, halls of residence.',office:'Peak during working hours (8–18), air conditioning and computers.',shop:'Open during the day, low load.',mall:'Peak in the afternoon and evening, lots of air conditioning and lighting.',factory:'Works in 3 shifts: almost constant load.',dc:'Almost constant load, day and night: servers and cooling. A large AI data centre easily exceeds 30–100 MW.',
+ wind:'Produces according to the wind, which changes from hour to hour. A modern turbine is about 3–5 MW.',chp:'Produces electricity and heat for the city (district heating) steadily. The dispatcher sets its power.',nuc:'Produces constantly at full power. In reality, large units (around 1000 MW) connect at 400 kV; here the network only has 110 kV, so the default is a small modular reactor (SMR, 77 MW).',hydro:'Starts and stops quickly, so it is used to cover load peaks.'};
+const chtml=(c,p)=>c.t==='r'?`<label class="pr"><span>${c.l}</span><output data-o="${c.k}">${outTxt(c,p[c.k])}</output><input type="range" data-k="${c.k}" min="${c.mn}" max="${c.mx}" step="${c.s}" value="${p[c.k]}"></label>`
+ :c.t==='s'?`<label class="psel"><span>${c.l}</span><select data-k="${c.k}">${c.opts.map(([v,l])=>`<option value="${v}"${String(p[c.k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></label>`
+ :c.t==='n'?`<p class="pinfo">${c.x}</p>`:c.t==='i'?`<p class="pinfo" id="pinfo">${cinfo(selObj())}</p>`:`<label class="pchk"><input type="checkbox" data-k="${c.k}"${p[c.k]?' checked':''}><span>${c.l}</span></label>`;
+function cinfo(e){if(!e||!e.a)return '';const v=common(N(e.a),N(e.b)),o=fromI(v,e.p.kind,e.p.imax);return `Equivalent ≈ <b>${o.sec}</b><br>R = ${f(e.p.r,3)} Ω/km · X = ${f(e.p.x,3)} Ω/km${e.p.auto?'<br>Sized automatically from the transformer rated current.':''}`}
+const selObj=()=>sel?(sel.k==='e'?E(sel.id):N(sel.id)):null;
+function panel(){
+ const el=$('#epanel'),o=selObj();
+ if(sel&&!o)sel=null;
+ if(!sel){
+  el.innerHTML=`<h3>Your network</h3><p class="psum">${net.nodes.length} elements, ${net.edges.length} lines. Tap an element or a line to set its parameters.</p>
+  <label class="pr"><span>Cloud cover (for all PV)</span><output data-o="cloud">${f(st.cloud,2)}</output><input type="range" data-g="cloud" min="0" max="1" step="0.05" value="${st.cloud}"></label>
+  <ol class="help"><li>Add elements from the toolbar above the diagram. Move them by dragging with your finger.</li><li>Press <b>Connect</b>, then tap two elements (or drag from one to the other). A line is added, with a breaker next to the busbar.</li><li>A new busbar takes on the voltage of the element you connect it to. Between different levels (110 / 20 / 0.4 kV) you add a transformer.</li><li><b>Solid</b> line = overhead line (OHL). <b>Double</b> line = underground cable. Choose the type of new lines next to “Connect”, and change existing ones from the panel.</li><li>Start the simulation and play with the parameters, breakers and faults.</li></ol>
+  <p class="psum">The network is saved automatically in this browser.</p>`;
+  return;
+ }
+ const isE=sel.k==='e',C=ctrls(o,isE);if(!isE)C.unshift({t:'n',x:'<b>'+conInfo(o)+'</b>'});
+ const title=isE?(o.p.kind==='LEA'?'Overhead line':'Cable line'):TYPES[o.type].n;
+ el.innerHTML=`<h3>${title}</h3><label class="nm"><span>Name</span><input id="pname" maxlength="40" value="${esc(o.name)}"></label>${C.map(c=>chtml(c,o.p)).join('')}<div id="plive" class="live"></div><div class="acts">${isE?'<button id="pcb"></button>':''}<button id="pdel">Delete</button></div>`;
+ live();
+}
+function row(l,v,c){return `<span>${l}</span><b${c?` class="${c}"`:''}>${v}</b>`}
+function live(){
+ const el=$('#plive');if(!el||!sel)return;const R=st.R,o=selObj();if(!o)return;
+ let h='';
+ if(sel.k==='e'){const r=R.e[o.id];const a=N(o.a),b=N(o.b);
+  h+=row('Connects',esc(a.name)+' – '+esc(b.name))+row('Voltage level',fmtN(common(a,b)))+row('Breaker',o.cb?'closed':'open',o.cb?'':'warn');
+  if(r&&r.on)h+=row('Current',f(r.I,0)+' A',r.ld>100?'bad':'')+row('Loading',f(r.ld,0)+' %',r.ld>100?'bad':r.ld>90?'warn':'')+row('Power carried',f(Math.abs(r.P),0)+' kW')+row('Losses',f(r.loss,1)+' kW');
+  else h+=row('State',r&&r.loop?'loop (treated as open)':'no supply','warn');
+  const b2=$('#pcb');if(b2)b2.textContent=o.cb?'Open the breaker':'Close the breaker';
+ }else{const r=R.n[o.id];
+  if(!r.on)h+=row('State','no supply','warn');
+  else{
+   const pu=r.U/r.lvl*100,c=pu<90||pu>110?'bad':'';
+   if(o.type==='tr')h+=row('Loading',f(r.ld,0)+' %',r.ld>100?'bad':r.ld>90?'warn':'')+row('Power',f(Math.hypot(r.fp,r.fq),0)+' kVA')+row('Input voltage',fmtU(r.U));
+   else h+=row('Voltage',fmtU(r.U),c)+row('Relative to nominal',f(pu,1)+' %',c);
+   if(r.lvl<1&&o.type!=='tr')h+=row('Line-to-neutral',f(r.U*1000/Math.sqrt(3),0)+' V',c);
+   if(isGen(o)){const pn=o.type==='pv'?o.p.kwp:o.p.pn;h+=row('Output',fmtP(r.pv))+row('Installed power',fmtP(pn))+row('Utilisation',f(pn?r.pv/pn*100:0,0)+' %');if(o.type==='wind')h+=row('Wind',['calm','light','moderate','strong'][Math.min(3,Math.floor(nz.w*4))]);if(o.type==='wind')h+=row('Turbines (~3 MW)',String(Math.max(1,Math.round(pn/3000))))}
+   else if(isCons(o)){if(r.pl)h+=row('Load',fmtP(r.pl));if(hasPV(o))h+=row('PV output',fmtP(r.pv));h+=row(r.P<0?'Injects into the network':'Takes from the network',fmtP(Math.abs(r.P)))}
+   if(o.type==='bloc')h+=row('Apartments',String(o.p.et*o.p.ap));
+   if(o.type==='src'||o.type==='bus')h+=row('Power flowing through',f(r.fp,0)+' kW');
+  }}
+ el.innerHTML=h;
+}
+const panelEl=$('#epanel');
+panelEl.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.g){st.cloud=+t.value;panelEl.querySelector('[data-o=cloud]').textContent=f(st.cloud,2);return}
+ if(t.id==='pname'){const o=selObj();if(o){snap('name'+o.id);o.name=t.value||'?';draw();save();cleanF()}return}
+ if(t.type!=='range')return;
+ const o=selObj();if(!o)return;const k=t.dataset.k;snap(k+o.id);o.p[k]=+t.value;
+ if(sel.k==='e'&&k==='imax'){const v=common(N(o.a),N(o.b)),r=fromI(v,o.p.kind,o.p.imax);Object.assign(o.p,{r:r.r,x:r.x});o.p.auto=0;const pi=$('#pinfo');if(pi)pi.innerHTML=cinfo(o)}
+ if(o.type==='tr'&&k==='sn')sizeLinks(o);
+ const c=ctrls(o,sel.k==='e').find(c=>c.k===k);panelEl.querySelector(`[data-o="${k}"]`).textContent=outTxt(c,o.p[k]);
+ st.R=compute();draw();save();
+});
+panelEl.addEventListener('change',e=>{
+ const t=e.target,o=selObj();if(!o||!t.dataset.k||t.type==='range')return;
+ snap();const k=t.dataset.k,p=o.p,isE=sel.k==='e';
+ const v=t.type==='checkbox'?(t.checked?1:0):(isNaN(+t.value)?t.value:+t.value);p[k]=v;
+ if(isE&&k==='kind'){const vv=common(N(o.a),N(o.b)),[mn,mx]=crange(vv,v),r2=fromI(vv,v,Math.min(mx,Math.max(mn,p.imax)));if(r2.imax!==p.imax)toast('The current rating was set to '+r2.imax+' A, as allowed for '+(v==='LEA'?'an overhead line':'a cable')+' at '+fmtN(vv)+'.');Object.assign(p,{imax:r2.imax,r:r2.r,x:r2.x});if(p.auto){const t=[N(o.a),N(o.b)].find(n=>n.type==='tr');sizeLinks(t)}}
+ if(o.type==='tr'&&k==='kind'){const hv=v==='110/20';Object.assign(p,{sn:hv?25000:630,uk:hv?10:4.5,tap:0})}
+ if(k==='un'&&!isE)setUn(o,v);
+ for(const c of ctrls(o,isE))if(c.t==='r')p[c.k]=Math.min(c.mx,Math.max(c.mn,Number.isFinite(+p[c.k])?+p[c.k]:c.mn));
+ if(!isE){const bad=net.edges.filter(x=>(x.a===o.id||x.b===o.id)&&common(N(x.a),N(x.b))==null);if(bad.length){net.edges=net.edges.filter(x=>!bad.includes(x));toast('I deleted '+bad.length+' line(s) whose voltage no longer matched.')}}
+ if(o.type==='tr')sizeLinks(o);
+ cleanF();st.R=compute();draw();panel();save();
+});
+panelEl.addEventListener('click',e=>{
+ if(e.target.id==='pdel')delSel();
+ if(e.target.id==='pcb'){const o=selObj();if(o)toggleCB(o)}
+});
+function delSel(){
+ const o=selObj();if(!o)return;snap();
+ if(sel.k==='e')net.edges=net.edges.filter(x=>x!==o);
+ else{net.nodes=net.nodes.filter(x=>x!==o);net.edges=net.edges.filter(x=>x.a!==o.id&&x.b!==o.id)}
+ sel=null;cleanF();st.R=compute();draw();panel();save();
+}
+function toggleCB(e){e.cb=e.cb?0:1;log('Switching: breaker of line '+e.name+(e.cb?' closed':' opened')+'.');faultOn(e);st.R=compute();upd();save()}
+
+/* ---------- interaction ---------- */
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3000)};
+const sn=v=>Math.round(v/10)*10;
+const world=(cx,cy)=>{const r=ws.getBoundingClientRect();return{x:(cx-r.left-view.tx)/view.z,y:(cy-r.top-view.ty)/view.z}};
+let drag=null,pinch=null;const pts=new Map();
+ws.addEventListener('pointerdown',e=>{
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{ws.setPointerCapture(e.pointerId)}catch(_){}
+ if(pts.size===2){const [a,b]=[...pts.values()];drag=null;pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:view.z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,tx:view.tx,ty:view.ty};return}
+ const cb=e.target.closest('[data-cb]'),nd=e.target.closest('[data-n]'),ed=e.target.closest('[data-e]');
+ drag={sx:e.clientX,sy:e.clientY,moved:false,cb:cb?.dataset.cb,node:nd?.dataset.n,edge:ed?.dataset.e,tx:view.tx,ty:view.ty};
+ if(drag.node){const n=N(drag.node),w=world(e.clientX,e.clientY);drag.nx=n.x;drag.ny=n.y;drag.wx=w.x;drag.wy=w.y}
+});
+ws.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&pts.size===2){const [a,b]=[...pts.values()],r=ws.getBoundingClientRect(),z=Math.min(3,Math.max(0.3,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top,wx=(pinch.cx-r.left-pinch.tx)/pinch.z,wy=(pinch.cy-r.top-pinch.ty)/pinch.z;view.z=z;view.tx=cx-wx*z;view.ty=cy-wy*z;applyView();return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.moved){if(Math.hypot(dx,dy)<(e.pointerType==='mouse'?5:12))return;drag.moved=true;if(drag.node&&!drag.cb&&!conn)snap()}
+ if(drag.node&&conn){drawRubber(e);return}
+ if(drag.node&&!drag.cb){const n=N(drag.node),w=world(e.clientX,e.clientY);n.x=sn(drag.nx+w.x-drag.wx);n.y=sn(drag.ny+w.y-drag.wy);draw()}
+ else{view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView()}
+});
+const endP=e=>{
+ pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+ const d=drag;drag=null;if(!d)return;
+ if(d.moved){
+  if(d.node&&conn){$('#rub')?.remove();const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-n]');if(t&&t.dataset.n!==d.node){connect(N(d.node),N(t.dataset.n));connA=null;draw()}else toast('Drag onto the second element.');return}
+  if(d.node)save();return}
+ if(d.cb){const x=E(d.cb);if(x)toggleCB(x);return}
+ if(d.node){
+  if(conn){
+   if(!connA){connA=d.node;draw();toast('Now tap the second element.');return}
+   if(connA===d.node){connA=null;draw();return}
+   connect(N(connA),N(d.node));connA=null;draw();return;
+  }
+  sel={k:'n',id:d.node};draw();panel();return;
+ }
+ if(d.edge){sel={k:'e',id:d.edge};draw();panel();return}
+ if(connA){connA=null}sel=null;draw();panel();
+};
+ws.addEventListener('pointerup',endP);ws.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null;drag=null});
+ws.addEventListener('wheel',e=>{e.preventDefault();const r=ws.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,z=Math.min(3,Math.max(0.3,view.z*Math.exp(-e.deltaY*0.0015)));view.tx=mx-(mx-view.tx)*z/view.z;view.ty=my-(my-view.ty)*z/view.z;view.z=z;applyView()},{passive:false});
+function drawRubber(e){const n=N(drag.node),w=world(e.clientX,e.clientY);let r=$('#rub');if(!r){r=document.createElementNS('http://www.w3.org/2000/svg','line');r.id='rub';r.setAttribute('class','rub');vp.appendChild(r)}r.setAttribute('x1',n.x);r.setAttribute('y1',n.y);r.setAttribute('x2',w.x);r.setAttribute('y2',w.y)}
+function zoom(k){const r=ws.getBoundingClientRect(),mx=r.width/2,my=r.height/2,z=Math.min(3,Math.max(0.3,view.z*k));view.tx=mx-(mx-view.tx)*z/view.z;view.ty=my-(my-view.ty)*z/view.z;view.z=z;applyView()}
+const OPTS={bus:[110,20,0.4],src:[110,20],...UNS};
+function adapt(n,o){
+ if(net.edges.some(e=>e.a===n.id||e.b===n.id))return '';
+ if(n.type==='tr'){const vo=volts(o),k=vo.includes(110)?'110/20':vo.includes(0.4)?'20/0.4':'';if(!k||k===n.p.kind)return '';const hv=k==='110/20';n.p.kind=k;Object.assign(n.p,{sn:hv?25000:630,uk:hv?10:4.5,tap:0});return n.name+' became a '+(hv?'110/20 kV':'20/0.4 kV')+' transformer.'}
+ if(!OPTS[n.type])return '';
+ let c=volts(o);
+ if(o.type==='tr'){const used=net.edges.filter(e=>e.a===o.id||e.b===o.id).map(e=>common(N(e.a),N(e.b)));const fr=c.filter(v=>!used.includes(v));if(fr.length)c=fr}
+ const v=c.find(v=>OPTS[n.type].includes(v));if(v==null)return '';
+ setUn(n,v);
+ return n.name+' was set to '+fmtN(v)+'.';
+}
+const free=n=>!net.edges.some(e=>e.a===n.id||e.b===n.id);
+function smart(n,o){
+ if(!free(n))return '';
+ if(o.type==='tr'&&OPTS[n.type]){
+  const [hv,lv]=volts(o),used=net.edges.filter(e=>e.a===o.id||e.b===o.id).map(e=>common(N(e.a),N(e.b)));
+  let w=n.y<o.y?hv:lv;if(used.includes(w)&&!used.includes(w===hv?lv:hv))w=w===hv?lv:hv;
+  if(!OPTS[n.type].includes(w)||n.p.un===w)return '';
+  setUn(n,w);
+  return n.name+' was set to '+fmtN(w)+' (the '+(w===hv?'upper':'lower')+' side of '+o.name+').';
+ }
+ if(n.type==='tr'&&o.type!=='tr'){
+  const vo=volts(o)[0],above=o.y<n.y,k=above?(vo>=100?'110/20':vo>=10?'20/0.4':''):(vo>=10&&vo<100?'110/20':vo<1?'20/0.4':'');
+  if(!k||k===n.p.kind)return '';
+  const hv=k==='110/20';n.p.kind=k;Object.assign(n.p,{sn:hv?25000:630,uk:hv?10:4.5,tap:0});
+  return n.name+' became a '+(hv?'110/20 kV':'20/0.4 kV')+' transformer.';
+ }
+ return '';
+}
+function ratedP(n){const p=n.p;switch(n.type){case 'case':return Math.max(p.nr*p.kw*0.8,p.pv?p.nr*p.kwp:0);case 'bloc':return Math.max(p.et*p.ap*p.kw*0.9,p.pv?p.kwp:0);case 'pv':return p.kwp;default:return p.pn||p.pk||0}}
+function sizeEnd(e,a,b,v){
+ const n=isCons(a)?a:isCons(b)?b:null;if(!n||e.p.auto)return;
+ const need=ratedP(n)/(Math.sqrt(3)*v*0.9)*1.25;
+ let [mn,mx]=crange(v,e.p.kind);if(need>mx&&e.p.kind==='LEA'){if(newKind==='LEA')toast('Note: an overhead line at '+fmtN(v)+' carries at most '+mx+' A, and '+n.name+' needs ~'+Math.round(need)+' A.');else{e.p.kind='cab';[mn,mx]=crange(v,'cab')}}
+ if(need<=e.p.imax)return;
+ const o=fromI(v,e.p.kind,Math.min(mx,Math.max(mn,need)));Object.assign(e.p,{imax:o.imax,r:o.r,x:o.x});
+}
+function connect(a,b){
+ if(!a||!b)return;
+ if(net.edges.some(e=>(e.a===a.id&&e.b===b.id)||(e.a===b.id&&e.b===a.id))){toast('The two elements are already connected.');return}
+ if(isCons(a)&&isCons(b)){toast('Connect loads to a busbar or a transformer, not to each other.');return}
+ snap();const [p1,p2]=a.type==='tr'?[b,a]:[a,b];let msg=smart(p1,p2)||smart(p2,p1),v=common(a,b);
+ if(v==null){msg=adapt(b,a)||adapt(a,b);v=common(a,b)}
+ if(v==null&&msg){undo.length&&(net=JSON.parse(undo[undo.length-1]));}
+ if(v==null){undo.pop();const va=volts(a).map(fmtN).join('/'),vb=volts(b).map(fmtN).join('/');toast(`You cannot connect ${va} directly to ${vb}. Put a transformer between them.`);return}
+ const e=mkEdge(a,b);sizeEnd(e,a,b,v);sel={k:'e',id:e.id};log('New line '+e.name+': '+a.name+' – '+b.name+'.');
+ toast((msg?msg+' ':'')+'Added line '+e.name+' ('+fmtN(v)+') with a breaker.');draw();
+ st.R=compute();panel();save();
+}
+function addNode(type){
+ snap();const r=ws.getBoundingClientRect(),w=world(r.left+r.width/2,r.top+r.height/2);
+ const [tw,th]=SZ({type,p:TYPES[type].def()}),free=(x,y)=>!net.nodes.some(n=>{const [w2,h2]=SZ(n);return Math.abs(n.x-x)<(w2+tw)/2+30&&Math.abs(n.y-y)<(h2+th)/2+60});
+ let x=sn(w.x),y=sn(w.y);
+ search:for(let r=0;r<30;r++)for(let i=-r;i<=r;i++)for(const [dx,dy] of [[i,-r],[i,r],[-r,i],[r,i]]){const cx=sn(w.x+dx*60),cy=sn(w.y+dy*60);if(free(cx,cy)){x=cx;y=cy;break search}}
+ const n=mkNode(type,x,y);sel={k:'n',id:n.id};st.R=compute();draw();panel();save();const r2=ws.getBoundingClientRect(),px=x*view.z+view.tx,py=y*view.z+view.ty;if(px<20||py<20||px>r2.width-20||py>r2.height-20){view.tx+=r2.width/2-px;view.ty+=r2.height/2-py;applyView()}
+ toast(TYPES[type].n+' added. '+conInfo(n)+' Drag it where you want, then connect it.');
+}
+let pcat='net';
+function pal(){$('#pal').innerHTML=({net:CAT_NET,gen:CAT_GEN,cons:CAT_CONS})[pcat].map(k=>`<button data-add="${k}" title="${(UNS[k]||(k==='case'||k==='bloc'?[0.4]:[])).map(fmtN).join(' / ')}"><i style="background:var(--${TYPES[k].c})"></i>${TYPES[k].n}<small>${(UNS[k]||(k==='case'||k==='bloc'?[0.4]:k==='tr'?['110/20','20/0.4']:k==='bus'||k==='src'?['any']:[])).map(v=>typeof v==='number'?fmtN(v):v).join(' · ')}</small></button>`).join('');$$('#palcat button').forEach(b=>b.classList.toggle('on',b.dataset.c===pcat))}
+$('#palcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){pcat=b.dataset.c;pal()}});pal();
+$('#pal').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addNode(b.dataset.add)});
+$('#ekind').addEventListener('change',e=>{newKind=e.target.value});
+$('#econn').addEventListener('click',()=>{conn=!conn;connA=null;$('#econn').classList.toggle('on',conn);$('#econn').textContent=conn?'Done connecting':'Connect';draw();if(conn)toast('Tap one element, then the second. Or drag your finger from one to the other.')});
+$('#eundo').addEventListener('click',()=>{const s=undo.pop();if(!s){toast('Nothing left to undo.');return}net=JSON.parse(s);sel=null;connA=null;cleanF();st.R=compute();draw();panel();save()});
+$('#efit').addEventListener('click',fit);
+if(innerWidth<600){$('#bal').classList.add('min');$('#bal .bh').setAttribute('aria-expanded','false')}
+$('#bal .bh').addEventListener('click',e=>{const b=$('#bal');b.classList.toggle('min');e.currentTarget.setAttribute('aria-expanded',String(!b.classList.contains('min')))});$('#ezin').addEventListener('click',()=>zoom(1.25));$('#ezout').addEventListener('click',()=>zoom(0.8));
+$('#eex').addEventListener('click',()=>{snap();example();sel=null;st.F={};st.pvOff={};renderFaults();prefill();draw();panel();fit();save();toast('Example network loaded. The “Undo” button brings yours back.')});
+$('#eclr').addEventListener('click',()=>{snap();net={nodes:[],edges:[],seq:{},uid:net.uid};sel=null;st.F={};st.pvOff={};renderFaults();st.R=compute();draw();panel();save();toast('Blank page. Start with a 110 kV source. “Undo” brings the network back.')});
+$('#eplay').addEventListener('click',e=>{st.run=!st.run;if(st.run)st.started=true;window.runBtn(e.currentTarget,st.run,st.started)});
+$$('.esp').forEach(b=>b.addEventListener('click',()=>{st.speed=+b.dataset.v;$$('.esp').forEach(x=>x.classList.toggle('on',x===b))}));
+$('#ereset').addEventListener('click',()=>{st.t=0;st.hist=[];st.logs=[];st.F={};st.pvOff={};st.tm={};st.last={};for(const e of net.edges)e.cb=1;renderFaults();log('Simulation restarted from day 1, 00:00.');step(0);upd();charts();save()});
+$('#ecloseall').addEventListener('click',()=>{for(const e of net.edges)if(!e.cb){e.cb=1;log('Switching: line '+e.name+' closed.');faultOn(e)}st.R=compute();upd();save()});
+$('#eopenall').addEventListener('click',()=>{for(const e of net.edges.slice().reverse())if(e.cb){e.cb=0;log('Switching: line '+e.name+' opened.')}st.R=compute();upd();save()});
+
+/* faults dialog */
+function renderFaults(){
+ const L=FL().filter(x=>st.F[x.k]);$('#efbox').hidden=!L.length;
+ $('#eflist').innerHTML=L.map(x=>`<li><span>${esc(x.n)}<small>repaired automatically in ~<b data-fr="${esc(x.k)}">${Math.ceil(st.F[x.k])}</b> simulated min</small></span><button data-r="${esc(x.k)}">Clear</button></li>`).join('');
+}
+const closeD=()=>{$('#edlg').hidden=true;$('#efault').focus()};
+$('#efault').addEventListener('click',()=>{
+ const L=FL();
+ $('#efopts').innerHTML=L.length?L.map(x=>`<label class="fc"><input type="checkbox" value="${esc(x.k)}"${st.F[x.k]?' checked disabled':''}><b>${esc(x.n)}${st.F[x.k]?' (already active)':''}</b><small>${esc(x.d)}</small></label>`).join(''):'<p>The network is empty: add some elements first.</p>';
+ $('#e-rep').value=st.rep;$('#eo-rep').textContent=st.rep+' simulated min';$('#edlg').hidden=false;
+});
+$('#edno').addEventListener('click',closeD);
+$('#edlg').addEventListener('click',e=>{if(e.target.id==='edlg')closeD()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#edlg').hidden)closeD();if(e.key==='Escape')$('#imgdlg').hidden=true});
+$('#e-rep').addEventListener('input',e=>{st.rep=+e.target.value;$('#eo-rep').textContent=st.rep+' simulated min'});
+$('#edok').addEventListener('click',()=>{
+ const L=FL();
+ for(const i of $$('#efopts input:checked:not(:disabled)')){const x=L.find(x=>x.k===i.value);if(!x)continue;st.F[x.k]=st.rep;log('Fault: '+x.n+'.');for(const id of x.tr){const e=E(id);if(e)trip(e,'Protection tripped line '+e.name+'.')}}
+ closeD();renderFaults();st.R=compute();upd();save();
+});
+$('#eflist').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){resolve(b.dataset.r,false);st.R=compute();upd()}});
+$('#efixall').addEventListener('click',()=>{for(const k in st.F)resolve(k,false);st.R=compute();upd()});
+function renderLog(){$('#elog').innerHTML=st.logs.length?st.logs.map(([t,m])=>`<li><time>D${Math.floor(t/1440)+1} ${hhmm(t)}</time>${esc(m)}</li>`).join(''):'<li>No events yet.</li>'}
+
+/* ---------- export imagine ---------- */
+let dl=null;try{window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{})}catch(_){}
+async function exportImg(){
+ const R=st.R||compute();if(!net.nodes.length){toast('The network is empty: add some elements first.');return}
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const n of net.nodes){const [w,h]=SZ(n);x0=Math.min(x0,n.x-w/2-30);x1=Math.max(x1,n.x+w/2+90);y0=Math.min(y0,n.y-h/2-30);y1=Math.max(y1,n.y+h/2+44)}
+ const pad=30,HD=190,W=Math.max(760,x1-x0+pad*2),H=y1-y0+pad*2+HD+40;
+ const src=vp,cl=src.cloneNode(true),os=[src,...src.querySelectorAll('*')],cs=[cl,...cl.querySelectorAll('*')];
+ const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','display','font-family','font-size','font-weight','text-anchor'];
+ os.forEach((o,i)=>{const s=getComputedStyle(o);for(const p of P)cs[i].style.setProperty(p,s.getPropertyValue(p))});
+ cl.querySelectorAll('.fl,.selr,.ehit,animateTransform').forEach(x=>x.remove());
+ cl.setAttribute('transform',`translate(${pad-x0+(W-(x1-x0+pad*2))/2} ${pad-y0+HD})`);
+ const bg=getComputedStyle($('.wsw')).backgroundColor,ink=getComputedStyle(document.body).color,mut=getComputedStyle($('.psum')||document.body).color;
+ const imp=R.imp,lo=R.lossL+R.lossT,net2=R.pg-R.pc-lo,A=alarms(R),nb=A.filter(a=>a[0]==='b').length;
+ const t=(x,y,s,sz,w,c,anc)=>`<text x="${x}" y="${y}" font-family="Barlow,Arial,sans-serif" font-size="${sz}" font-weight="${w||400}" fill="${c||ink}" text-anchor="${anc||'start'}">${esc(s)}</text>`;
+ const rows=[[imp>=0?'From grid':'Sent to grid',fmtP(Math.abs(imp))],['Local generators',fmtP(R.pg)],['Load',fmtP(R.pc)],['Losses (lines + transformers)',fmtP(lo)],[net2>=0?'Local surplus':'Local deficit',(net2>=0?'+':'−')+fmtP(Math.abs(net2))]];
+ let hd=t(pad,46,'My network',30,700)+t(pad,74,`ScadABC · Day ${Math.floor(st.t/1440)+1}, ${hhmm(st.t)} · ${net.nodes.length} elements, ${net.edges.length} lines`,15,400,mut)
+  +t(pad,104,nb?`Active alarms: ${nb}`:'No alarms: everything within normal limits',15,700,nb?'#e5484d':'#0f8a7e');
+ rows.forEach(([k,v],i)=>{const x=W-pad-300,y=40+i*24;hd+=t(x,y,k,15,400,mut)+t(W-pad,y,v,16,700,i===4?(net2>=0?'#0f8a7e':'#e5484d'):ink,'end')});
+ hd+=`<line x1="${pad}" y1="${HD-26}" x2="${W-pad}" y2="${HD-26}" stroke="${mut}" stroke-opacity=".35"/>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${bg}"/>${hd}${new XMLSerializer().serializeToString(cl)}${t(pad,H-16,'Made with ScadABC · simplified educational model',13,400,mut)}</svg>`;
+ const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+ img.onload=()=>{const k=2,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.scale(k,k);x.drawImage(img,0,0);URL.revokeObjectURL(url);
+  c.toBlob(b=>{const u=URL.createObjectURL(b);$('#imgout').src=u;$('#imgout').dataset.blob=u;window.__imgBlob=b;$('#imgdl').hidden=!dl;$('#imgmsg').textContent='';$('#imgdlg').hidden=false},'image/png')};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not generate the image.')};
+ img.src=url;
+}
+$('#eimg').addEventListener('click',exportImg);
+$('#imgcl').addEventListener('click',()=>{$('#imgdlg').hidden=true});
+$('#imgdlg').addEventListener('click',e=>{if(e.target.id==='imgdlg')$('#imgdlg').hidden=true});
+$('#imgdl').addEventListener('click',async()=>{if(!dl||!window.__imgBlob)return;try{await dl.save({filename:'network-scadabc.png',data:window.__imgBlob});$('#imgmsg').textContent='The image has been saved.'}catch(e){$('#imgmsg').textContent='Saving was cancelled or refused. You can save by pressing and holding the image.'}});
+
+/* ---------- routing & loop ---------- */
+function prefill(){st.t=0;st.hist=[];st.logs=[];st.last={};st.tm={};step(0);st.logs=[];log('Day 1, 00:00. Press “Start simulation”.')}
+function route(){
+ const hs=location.hash,v=hs==='#proiect'?'p':hs==='#demo'?'d':hs==='#teorie'?'t':hs==='#statie'?'s':hs==='#despre'?'a':'h';
+ document.body.classList.toggle('ed',v==='p');document.body.classList.toggle('vd',v==='d');
+ $('#v-home').hidden=v!=='h';$('#v-demo').hidden=v!=='d';$('#v-proj').hidden=v!=='p';$('#v-teo').hidden=v!=='t';$('#v-st').hidden=v!=='s';$('#v-ab').hidden=v!=='a';
+ $$('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===({h:'#acasa',d:'#demo',p:'#proiect',t:'#teorie',s:'#statie'})[v]));
+ if(v==='p'){if(!fitted){fit();fitted=true}upd();charts()}
+ if(hs&&hs!=='#acasa'||v!=='h')scrollTo(0,0);
+}
+prefill();applyView();draw();panel();renderFaults();
+addEventListener('hashchange',route);
+$('#v-teo .toc').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)document.getElementById(b.dataset.go)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});route();
+const ro=new ResizeObserver(()=>{if(!$('#v-proj').hidden)charts()});$$('#v-proj canvas').forEach(c=>ro.observe(c));
+setInterval(()=>{if($('#v-proj').hidden||!st.run)return;step(st.speed*0.1);upd();charts()},100);
+setInterval(()=>{if(!$('#v-proj').hidden)save()},5000);
+addEventListener('pagehide',save);
+})();

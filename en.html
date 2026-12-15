@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScadABC</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20rx%3D%2240%22%20fill%3D%22%230f3d3e%22/%3E%3Cpath%20d%3D%22M44%20160L100%2040L156%20160%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M64%20118H136%22%20stroke%3D%22%23f2994a%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22/%3E%3Crect%20x%3D%2285%22%20y%3D%22103%22%20width%3D%2230%22%20height%3D%2230%22%20rx%3D%223%22%20fill%3D%22%23f2994a%22%20stroke%3D%22%230f3d3e%22%20stroke-width%3D%224%22/%3E%3C/svg%3E">
+<meta name="claude:search" content="ScadABC: an educational SCADA simulator for an electricity distribution network: 110 kV grid, 110/20 kV substation, 20 kV line, 20/0.4 kV transformer substation, an apartment block with solar panels and houses. You open and close circuit breakers, change parameters with sliders and follow voltages, currents and powers over time on charts, with alarms and an event log. It looks like a colourful single-line diagram from a control room. It has a start page with explanations and tutorials, a network model, a 220/110/20 kV substation model with switchgear and interlocks, and a network editor, like a simplified NEPLAN.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#0d1718);--pan:light-dark(#ffffff,#152325);--ink:light-dark(#122326,#e8efee);--mut:light-dark(#5b6b6d,#9db0b1);--line:light-dark(#dfe4e1,#24373a);--band:#0f3d3e;--hv:#e5484d;--mv:#2f80ed;--lv:#f2994a;--pv:#14b8a6;--dead:#8f9a9b;--warn:#f5b301;--v220:#8b5cf6;--acc:light-dark(#0f3d3e,#2bb3a3);--onacc:light-dark(#fff,#062020);--gnd:#b7791f;--bad:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h2{font-size:26px;margin-bottom:12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,.cb:focus-visible{outline:3px solid var(--mv);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+section{padding:24px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:16px 0 0}
+nav.tabs{display:flex;gap:14px;margin-top:12px;overflow-x:auto;align-items:flex-end}
+.tg{flex:none;display:flex;flex-direction:column;gap:3px}.tgl{font-size:12px;font-weight:600;color:#9fc9c5;padding-left:4px;white-space:nowrap}.tgr{display:flex;gap:6px}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:0 16px;min-height:44px;display:flex;align-items:center;border-radius:10px 10px 0 0;background:#1b5556}
+nav.tabs a.on{background:var(--bg);color:var(--ink)}
+nav.tabs .sm{display:none}@media(max-width:560px){nav.tabs .xl{display:none}nav.tabs .sm{display:inline}nav.tabs a{padding:0 11px}nav.tabs .tgl{display:none}nav.tabs,.tgr{gap:5px}}
+button.runb.go{background:#1f9d55;border-color:#1f9d55;color:#fff}
+button.runb.pause{background:#f5b301;border-color:#f5b301;color:#1c1500}
+button.rst{background:#e5484d;border-color:#e5484d;color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+header h1{margin:0;display:flex;align-items:center;gap:2px;line-height:1}header .lgt{font:700 clamp(46px,8vw,64px)/1 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:-.5px}header .lgi{height:clamp(62px,10.5vw,86px);width:auto;display:block;margin:-12px 0 -12px 2px}
+header p{margin:4px 0 0;color:#bfd6d4;font-size:15px}
+.lng{display:flex;gap:4px;background:#1b5556;border-radius:12px;padding:4px;align-self:center}.lng a{min-height:40px;min-width:50px;display:grid;place-items:center;border-radius:9px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}.lng a.on{background:#fff;color:#0f3d3e}.lng a:focus-visible{outline:3px solid #9fe3dc;outline-offset:2px}@media(max-width:560px){header{position:relative}.lng{position:absolute;top:14px;right:12px}.lng a{min-height:38px;min-width:44px}}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px}
+.simbar .tm{font:700 26px/1 "Barlow Condensed",sans-serif;margin-right:6px;min-width:0}
+.sp.on,.esp.on,.stsp.on{background:var(--mv);color:#fff;border-color:var(--mv)}
+#sky{width:22px;height:22px;border-radius:50%;background:#ffd23f;box-shadow:0 0 12px #ffd23f;flex:none}
+#sky.night{background:#cfd8dc;box-shadow:inset -7px -3px 0 0 var(--bg)}
+</style>
+<header>
+ <div class="wrap">
+  <div>
+   <h1 class="lg" aria-label="ScadABC"><span class="lgt" aria-hidden="true">Scad</span><img class="lgi" src="abc.png" alt="" width="393" height="180"></h1>
+   <p>Learn SCADA on power networks and substations: switching, protection, real-time measurements.</p>
+  </div>
+  <div class="lng" role="group" aria-label="Language / Limba"><a href="index.html" class="lsw" lang="ro" hreflang="ro" title="Română">RO</a><a class="on" aria-current="page" title="English">EN</a></div>
+ </div>
+<div class="wrap"><nav class="tabs" aria-label="Sections"><div class="tg"><span class="tgl">&nbsp;</span><div class="tgr"><a href="#acasa" class="on">Home</a></div></div><div class="tg"><span class="tgl">Power networks</span><div class="tgr"><a href="#demo"><span class="xl">Network model</span><span class="sm">Network</span></a><a href="#proiect"><span class="xl">Design your network</span><span class="sm">Design</span></a></div></div><div class="tg"><span class="tgl">Substations</span><div class="tgr"><a href="#statie"><span class="xl">Substation model</span><span class="sm">Substation</span></a></div></div><div class="tg"><span class="tgl">&nbsp;</span><div class="tgr"><a href="#teorie">Theory</a></div></div></nav></div>
+</header>
+<style>
+.hero{background:linear-gradient(light-dark(#cfeaf3,#0f2a33),light-dark(#eef7f4,#13262a));overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.3fr);gap:20px;align-items:center;padding-top:28px;padding-bottom:12px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:clamp(34px,6vw,52px);margin:0 0 12px;line-height:1.05}
+.hero p{font-size:17px;margin:0 0 18px;max-width:52ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;border:2px solid var(--band);color:var(--band)}
+.cta a{color:light-dark(var(--band),#9fe3dc);border-color:light-dark(var(--band),#9fe3dc)}
+.cta a.p{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+#hero-svg{width:100%;height:auto;display:block}
+#hero-svg .flow{stroke-dasharray:4 10;animation:flow 1.2s linear infinite}
+.what{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:700px){.what{grid-template-columns:minmax(0,1fr)}}
+.what div{background:var(--pan);border-radius:14px;padding:14px 16px}
+.what b{display:block;font:700 21px "Barlow Condensed",sans-serif;margin-bottom:4px}
+.what i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.lead{font-size:17px;max-width:75ch;margin:0}
+.cat{font:700 22px 'Barlow Condensed',sans-serif;margin:18px 0 10px;color:var(--mut)}.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+@media(max-width:820px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{background:var(--pan);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.mode h3{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.mode ul{margin:0;padding-left:20px}.mode li{margin-bottom:4px}
+.mode .cta{margin-top:auto}
+.mode svg{width:100%;height:auto;max-height:230px;background:var(--bg);border-radius:12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;counter-reset:s}
+.steps li{background:var(--pan);border-radius:14px;padding:14px 16px 14px 60px;position:relative;counter-increment:s;font-size:15.5px}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--c,var(--mv));color:#fff;font:700 19px/34px "Barlow Condensed",sans-serif;text-align:center}
+.steps b{display:block;font-size:17px;margin-bottom:2px}
+.steps.ed li::before{--c:var(--acc)}.steps.st li::before{--c:#8b5cf6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--pan);border-radius:999px;padding:8px 14px;font-size:15px}
+.tutd{background:var(--pan);border-radius:16px;padding:4px 16px}
+.tutd summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;min-height:56px}
+.tutd summary::-webkit-details-marker{display:none}
+.tutd summary h2{margin:0;font-size:24px}
+.tutd .tsh{flex:none;font-weight:700;color:var(--mv)}.tutd .tsh::after{content:" ▾"}.tutd[open] .tsh::after{content:" ▴"}
+.tutd[open]{padding-bottom:14px}.tutd .steps li{background:var(--bg)}
+.tgo{margin:12px 0 0}.tgo a{font-weight:700;color:var(--mv)}
+.tut-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.tut-h h2{margin:0}
+.tut-h a{font-weight:700;color:var(--mv)}
+</style>
+<main id="v-home" hidden>
+ <section class="hero" style="padding:0">
+  <div class="wrap">
+   <div>
+    <h2>Learn how a power network is operated</h2>
+    <p>From the power plant to the socket at home. You open and close circuit breakers, cause faults, change parameters and watch in real time what happens to voltages, currents and powers, just like in a control room.</p>
+    <div class="cta"><a class="p" href="#demo">Start with the network model</a><a href="#proiect">Design your network</a><a href="#statie">Substation model</a></div>
+   </div>
+   <svg id="hero-svg" viewBox="0 0 640 330" role="img" aria-label="Illustration: power plants, high-voltage lines, a substation and a city being supplied">
+    <circle cx="560" cy="58" r="26" fill="#ffd23f"/>
+    <path d="M0 250 Q120 200 240 240 T480 230 T640 220 V330 H0Z" fill="light-dark(#a7d3a0,#24493a)"/>
+    <path d="M0 280 Q160 250 320 275 T640 265 V330 H0Z" fill="light-dark(#8cc183,#1d3d30)"/>
+    <!-- nucleara -->
+    <path d="M28 252C38 210 38 196 33 168H63C58 196 58 210 68 252Z" fill="#e6ebef" stroke="#9aa5ae"/>
+    <path d="M72 252C82 214 82 202 77 178H101C96 202 96 214 106 252Z" fill="#e6ebef" stroke="#9aa5ae"/>
+    <g fill="#fff" opacity=".9"><circle cx="48" cy="156" r="11"/><circle cx="58" cy="146" r="9"/><circle cx="89" cy="166" r="9"/><circle cx="97" cy="157" r="7"/></g>
+    <!-- eoliene -->
+    <g stroke="#94a3b8" fill="#f8fafc">
+     <polygon points="146,240 152,240 150,150 148,150"/><polygon points="186,236 191,236 189,162 187,162"/>
+    </g>
+    <g transform="translate(149 150)"><g fill="#f8fafc" stroke="#94a3b8"><path d="M0 0C3 -8 3 -20 0 -32C-2 -20 -2 -8 0 0Z"/><path transform="rotate(120)" d="M0 0C3 -8 3 -20 0 -32C-2 -20 -2 -8 0 0Z"/><path transform="rotate(240)" d="M0 0C3 -8 3 -20 0 -32C-2 -20 -2 -8 0 0Z"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5s" repeatCount="indefinite"/></g></g>
+    <g transform="translate(188 162)"><g fill="#f8fafc" stroke="#94a3b8"><path d="M0 0C2 -6 2 -16 0 -26C-2 -16 -2 -6 0 0Z"/><path transform="rotate(120)" d="M0 0C2 -6 2 -16 0 -26C-2 -16 -2 -6 0 0Z"/><path transform="rotate(240)" d="M0 0C2 -6 2 -16 0 -26C-2 -16 -2 -6 0 0Z"/><animateTransform attributeName="transform" type="rotate" from="40" to="400" dur="4s" repeatCount="indefinite"/></g></g>
+    <!-- stalpi 110 kV -->
+    <g stroke="#64748b" stroke-width="2" fill="none">
+     <path d="M232 240L242 150L252 240M236 200H248M234 220H250M238 176H246M226 160H258"/>
+     <path d="M342 236L352 150L362 236M346 196H358M344 216H360M348 172H356M336 160H368"/>
+    </g>
+    <path d="M100 178Q170 190 228 160Q295 186 338 160Q395 180 430 196" stroke="#e5484d" stroke-width="2.5" fill="none"/>
+    <path class="flow" d="M100 178Q170 190 228 160Q295 186 338 160Q395 180 430 196" stroke="#fff" stroke-width="2" fill="none"/>
+    <!-- statie -->
+    <rect x="410" y="196" width="72" height="44" rx="3" fill="light-dark(#dfe5ea,#3a4a4e)" stroke="#94a3b8"/>
+    <circle cx="436" cy="214" r="9" fill="none" stroke="#e5484d" stroke-width="3"/><circle cx="436" cy="226" r="9" fill="none" stroke="#2f80ed" stroke-width="3"/>
+    <rect x="452" y="206" width="22" height="4" fill="#2f80ed"/><rect x="452" y="222" width="22" height="4" fill="#2f80ed"/>
+    <path d="M482 218Q520 214 540 226" stroke="#2f80ed" stroke-width="2.5" fill="none"/>
+    <path class="flow" d="M482 218Q520 214 540 226" stroke="#fff" stroke-width="2" fill="none"/>
+    <!-- oras -->
+    <rect x="530" y="168" width="34" height="96" fill="#1f5f8b"/>
+    <g fill="#ffd23f"><rect x="535" y="176" width="7" height="5"/><rect x="552" y="186" width="7" height="5"/><rect x="535" y="206" width="7" height="5"/><rect x="552" y="226" width="7" height="5"/><rect x="544" y="246" width="7" height="5"/></g>
+    <rect x="568" y="198" width="40" height="66" fill="light-dark(#d8dee0,#2b3b3e)"/>
+    <g fill="#9fb3bb"><rect x="573" y="204" width="8" height="6"/><rect x="586" y="204" width="8" height="6"/><rect x="573" y="218" width="8" height="6"/><rect x="595" y="232" width="8" height="6"/><rect x="586" y="246" width="8" height="6"/></g>
+    <rect x="570" y="192" width="36" height="6" fill="#14b8a6"/>
+    <polygon points="608,250 622,236 636,250" fill="#e5484d"/><rect x="611" y="250" width="22" height="18" fill="light-dark(#eef2f5,#3a4a4e)"/>
+    <polygon points="486,256 500,242 514,256" fill="#e5484d"/><rect x="489" y="256" width="22" height="16" fill="light-dark(#eef2f5,#3a4a4e)"/>
+   </svg>
+  </div>
+ </section>
+
+ <section class="wrap">
+  <h2>What is SCADA?</h2>
+  <p class="lead">SCADA (Supervisory Control And Data Acquisition) is the control-room system that operators use to supervise and remotely control the power network. On screen they see the network diagram with measured values in real time, and they can send commands without going to the substation.</p>
+  <div class="what">
+   <div><b><i style="background:var(--mv)"></i>See</b>Voltages, currents, powers and the state of every circuit breaker, updated continuously.</div>
+   <div><b><i style="background:var(--bad)"></i>Get alarms</b>When a voltage leaves its limits, a line is overloaded or a fault occurs.</div>
+   <div><b><i style="background:var(--acc)"></i>Control</b>Open and close circuit breakers, re-energise the network after a fault.</div>
+  </div>
+ </section>
+
+ <section class="wrap">
+  <h2>What you can do</h2>
+  <h3 class="cat">Power networks</h3>
+  <div class="modes">
+   <div class="mode">
+    <svg viewBox="0 0 320 150" role="img" aria-label="Diagram: 110 kV grid, transformer, 20 kV busbar, transformer substation, 0.4 kV busbar, apartment block with PV and houses">
+ <g font-family="Barlow,sans-serif" font-size="10" font-weight="600" fill="var(--mut)">
+  <rect x="18" y="14" width="54" height="24" rx="5" fill="var(--hv)"/><path d="M30 26c4-8 8-8 12 0s8 8 12 0" stroke="#fff" stroke-width="2.2" fill="none"/>
+  <text x="45" y="50" text-anchor="middle">110 kV grid</text>
+  <path d="M72 26H96" stroke="var(--hv)" stroke-width="3"/><rect x="88" y="20" width="12" height="12" rx="1.5" fill="var(--hv)"/>
+  <circle cx="110" cy="26" r="9" fill="none" stroke="var(--hv)" stroke-width="2.6"/><circle cx="121" cy="26" r="9" fill="none" stroke="var(--mv)" stroke-width="2.6"/>
+  <path d="M130 26H146" stroke="var(--mv)" stroke-width="3"/><path d="M146 8V44" stroke="var(--mv)" stroke-width="5" stroke-linecap="round"/>
+  <text x="146" y="58" text-anchor="middle" fill="var(--mv)">20 kV</text>
+  <path d="M146 26H200" stroke="var(--mv)" stroke-width="3" stroke-dasharray="7 4"/><text x="176" y="18" text-anchor="middle">line 12 km</text>
+  <circle cx="208" cy="26" r="9" fill="none" stroke="var(--mv)" stroke-width="2.6"/><circle cx="219" cy="26" r="9" fill="none" stroke="var(--lv)" stroke-width="2.6"/>
+  <path d="M228 26H244" stroke="var(--lv)" stroke-width="3"/><path d="M244 8V44" stroke="var(--lv)" stroke-width="5" stroke-linecap="round"/>
+  <text x="244" y="58" text-anchor="middle" fill="var(--lv)">0.4 kV</text>
+  <path d="M244 26H262V78M262 26H300V96" fill="none" stroke="var(--lv)" stroke-width="3"/>
+  <rect x="249" y="80" width="26" height="54" rx="2" fill="light-dark(#d8dee0,#2b3b3e)"/><rect x="249" y="76" width="26" height="5" fill="var(--pv)"/>
+  <g fill="#ffd23f"><rect x="253" y="86" width="5" height="4"/><rect x="266" y="94" width="5" height="4"/><rect x="253" y="110" width="5" height="4"/><rect x="266" y="118" width="5" height="4"/></g>
+  <text x="262" y="146" text-anchor="middle">block + PV</text>
+  <polygon points="288,106 300,96 312,106" fill="var(--hv)"/><rect x="290" y="106" width="20" height="16" fill="light-dark(#d8dee0,#2b3b3e)"/><rect x="297" y="111" width="6" height="6" fill="#ffd23f"/>
+  <text x="300" y="138" text-anchor="middle">houses</text>
+  <path d="M18 92H226" stroke="var(--line)" stroke-width="1"/>
+  <text x="18" y="110" fill="var(--ink)" font-size="11">Follow over time:</text>
+  <text x="18" y="126">voltages · currents · powers</text>
+  <text x="18" y="142">alarms · protection · faults</text>
+ </g>
+</svg>
+    <h3>Network model</h3>
+    <p style="margin:0">A ready-built network: the 110 kV grid, a 110/20 kV substation, a 20 kV line, a transformer substation, an apartment block with solar panels and a neighbourhood of houses.</p>
+    <ul><li>switching on 6 circuit breakers</li><li>17 adjustable parameters and 4 ready-made scenarios</li><li>faults, protection, alarms and an event log</li></ul>
+    <div class="cta"><a class="p" href="#demo">Open the model</a></div>
+   </div>
+   <div class="mode">
+    <svg viewBox="0 0 320 150" role="img" aria-label="Workspace: element toolbar, a source, a busbar, a wind farm being dragged and a line being connected">
+ <defs><pattern id="cg" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--line)"/></pattern></defs>
+ <rect x="0" y="0" width="320" height="150" fill="url(#cg)"/>
+ <g font-family="Barlow,sans-serif" font-size="10" font-weight="700">
+  <g transform="translate(10 8)">
+   <rect width="64" height="20" rx="6" fill="var(--acc)"/><text x="32" y="14" text-anchor="middle" fill="var(--onacc)">Connect</text>
+   <rect x="70" width="48" height="20" rx="6" fill="var(--pan)" stroke="var(--line)"/><text x="94" y="14" text-anchor="middle" fill="var(--ink)">+ Source</text>
+   <rect x="124" width="44" height="20" rx="6" fill="var(--pan)" stroke="var(--line)"/><text x="146" y="14" text-anchor="middle" fill="var(--ink)">+ Busbar</text>
+   <rect x="174" width="50" height="20" rx="6" fill="var(--pan)" stroke="var(--line)"/><text x="199" y="14" text-anchor="middle" fill="var(--ink)">+ Wind</text>
+  </g>
+  <rect x="20" y="44" width="46" height="24" rx="5" fill="var(--hv)"/><path d="M31 56c4-8 8-8 12 0s8 8 12 0" stroke="#fff" stroke-width="2.2" fill="none"/>
+  <path d="M43 68V84" stroke="var(--hv)" stroke-width="3"/><circle cx="43" cy="92" r="8" fill="none" stroke="var(--hv)" stroke-width="2.6"/><circle cx="43" cy="103" r="8" fill="none" stroke="var(--mv)" stroke-width="2.6"/>
+  <path d="M43 111V124" stroke="var(--mv)" stroke-width="3"/><path d="M20 126H150" stroke="var(--mv)" stroke-width="5" stroke-linecap="round"/>
+  <rect x="104" y="114" width="10" height="10" rx="1.5" fill="var(--mv)"/>
+  <path d="M109 126V114M109 104V98" stroke="var(--pv)" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <g transform="translate(110 62)"><polygon points="-2,34 2,34 1,0 -1,0" fill="#e5e7eb" stroke="#94a3b8"/><g transform="translate(0 0)" fill="#f8fafc" stroke="#94a3b8"><path d="M0 0C2-6 2-14 0-22C-2-14-2-6 0 0Z"/><path transform="rotate(120)" d="M0 0C2-6 2-14 0-22C-2-14-2-6 0 0Z"/><path transform="rotate(240)" d="M0 0C2-6 2-14 0-22C-2-14-2-6 0 0Z"/></g><rect x="-26" y="-28" width="52" height="66" rx="6" fill="none" stroke="var(--pv)" stroke-width="2" stroke-dasharray="5 4"/></g>
+  <path d="M138 90l14 14l-6 1l4 8l-4 2l-4-8l-4 4Z" fill="var(--ink)" stroke="var(--pan)" stroke-width="1.2"/>
+  <text x="110" y="142" text-anchor="middle" font-size="9.5" fill="var(--mut)">drag and connect</text>
+  <g transform="translate(196 44)"><rect width="114" height="80" rx="8" fill="var(--pan)" stroke="var(--line)"/>
+   <text x="10" y="17" font-size="11" fill="var(--ink)">Power balance</text>
+   <g font-weight="600" font-size="9.5" fill="var(--mut)"><text x="10" y="33">From grid</text><text x="10" y="46">Generators</text><text x="10" y="59">Load</text><text x="10" y="72">Losses</text></g>
+   <g font-size="9.5" fill="var(--ink)" text-anchor="end"><text x="104" y="33">2.1 MW</text><text x="104" y="46">4.0 MW</text><text x="104" y="59">5.9 MW</text><text x="104" y="72">0.2 MW</text></g></g>
+ </g>
+</svg>
+    <h3>Design your network</h3>
+    <p style="margin:0">An editor like a simplified NEPLAN: you build your own network from elements, connect them with lines and run the simulation on it.</p>
+    <ul><li>sources, busbars, transformers, overhead lines and cables</li><li>plants: solar, wind, CHP, nuclear, hydro</li><li>loads: houses, apartment blocks, schools, offices, malls, factories, data centres</li></ul>
+    <div class="cta"><a class="p" href="#proiect">Open the editor</a></div>
+   </div>
+  </div>
+  <h3 class="cat">Substations</h3>
+  <div class="modes">
+   <div class="mode">
+    <svg viewBox="0 0 320 150" role="img" aria-label="Substation diagram: two 220 kV busbars, line bay with disconnectors, circuit breaker and earthing switch, bus coupler, autotransformer and 110 kV busbar">
+ <g font-family="Barlow,sans-serif" font-size="9.5" font-weight="600" fill="var(--mut)" stroke-linecap="round">
+  <path d="M14 72H306" stroke="var(--v220)" stroke-width="5"/><path d="M14 86H306" stroke="var(--v220)" stroke-width="5"/>
+  <text x="14" y="65" fill="var(--v220)" font-weight="700">bus 1</text><text x="14" y="100" fill="var(--v220)" font-weight="700">bus 2</text><text x="306" y="65" text-anchor="end" fill="var(--v220)" font-weight="700">220 kV</text>
+  <path d="M101 72V58M119 86V58M101 54H119M110 54V10" stroke="var(--v220)" stroke-width="2.5" fill="none"/>
+  <circle cx="101" cy="60" r="5" fill="var(--v220)"/><circle cx="119" cy="60" r="5" fill="var(--pan)" stroke="var(--v220)" stroke-width="2"/><path d="M115 64L123 56" stroke="var(--v220)" stroke-width="1.6"/>
+  <rect x="104" y="34" width="12" height="12" rx="1.5" fill="var(--v220)"/><circle cx="110" cy="22" r="5" fill="var(--v220)"/>
+  <path d="M110 16H124" stroke="var(--v220)" stroke-width="2"/><circle cx="129" cy="16" r="4.5" fill="var(--pan)" stroke="var(--gnd)" stroke-width="2"/><path d="M129 21V25M125 25H133M127 28H131" stroke="var(--gnd)" stroke-width="1.8"/>
+  <path d="M105 9L110 2L115 9Z" fill="var(--v220)"/><text x="98" y="10" text-anchor="end" fill="var(--ink)">OHL</text>
+  <g text-anchor="end"><text x="94" y="63">SB1</text><text x="100" y="44">Q</text><text x="102" y="25">SL</text></g><text x="126" y="63">SB2</text><text x="137" y="19">ES</text>
+  <path d="M170 72V112H212V86" stroke="var(--v220)" stroke-width="2.5" fill="none"/><rect x="185" y="106" width="12" height="12" rx="1.5" fill="var(--v220)"/>
+  <circle cx="170" cy="98" r="4.5" fill="var(--v220)"/><circle cx="212" cy="98" r="4.5" fill="var(--v220)"/>
+  <text x="191" y="132" text-anchor="middle" fill="var(--ink)">coupler</text>
+  <path d="M276 86V94" stroke="var(--v220)" stroke-width="2.5"/><rect x="270" y="94" width="12" height="12" rx="1.5" fill="var(--v220)"/>
+  <path d="M276 106V109Q287 109 285 121" stroke="var(--v220)" stroke-width="2.6" fill="none"/><circle cx="276" cy="123" r="9" fill="none" stroke="var(--hv)" stroke-width="2.6"/>
+  <path d="M276 132V140" stroke="var(--hv)" stroke-width="2.5"/><path d="M236 142H306" stroke="var(--hv)" stroke-width="5"/>
+  <text x="264" y="118" text-anchor="end" fill="var(--ink)">AT 220/110</text><text x="236" y="136" fill="var(--hv)" font-weight="700">110 kV</text>
+  <text x="134" y="44" fill="var(--ink)">← line bay</text>
+ </g>
+</svg>
+    <h3>Substation model</h3>
+    <p style="margin:0">A 220/110/20 kV substation with double busbars, a sectionalised 110 kV bus 1, couplers, line, transformer and metering bays, plus auxiliary supplies.</p>
+    <ul><li>circuit breakers, disconnectors and earthing switches, with interlocks</li><li>protection: line protection with auto-reclose, differential, busbar protection, breaker failure</li><li>switching exercises with automatic checking</li></ul>
+    <div class="cta"><a class="p" href="#statie">Open the substation</a></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="wrap">
+  <details class="tutd"><summary><h2>Tutorial: the network model</h2><span class="tsh">steps</span></summary>
+  <ol class="steps">
+   <li><b>Start the simulation</b>When opened, the simulation is paused. Press the green “Start simulation” button; while running it turns yellow, “Pause”. Choose the speed (1 min/s, 10 min/s, 1 h/s). The red Reset button restarts the day at 00:00.</li>
+   <li><b>Read the diagram</b>Colours show the voltage level: red 110 kV, blue 20 kV, orange 0.4 kV. Grey means de-energised. The moving dashes show the direction of power flow.</li>
+   <li><b>Do a switching operation</b>Tap a circuit breaker (Q1–Q6). A filled square is closed, an empty one is open. Open Q4 and watch the apartment block lose supply.</li>
+   <li><b>Change parameters</b>Under Parameters, move the sliders: line length, transformer tap, PV power. Watch how the voltages change.</li>
+   <li><b>Try a scenario</b>“Summer with lots of PV” shows overvoltage at noon. “Heavy winter evening” shows low voltage and overload.</li>
+   <li><b>Cause a fault</b>Press “Faults…”, tick a fault and follow the protection, alarms and log. Then clear it and re-energise the network.</li>
+  </ol>
+  <p class="tgo"><a href="#demo">Open the model →</a></p>
+  </details>
+ </section>
+
+ <section class="wrap">
+  <details class="tutd"><summary><h2>Tutorial: design your network</h2><span class="tsh">steps</span></summary>
+  <ol class="steps ed">
+   <li><b>Start from the example or from scratch</b>“Example network” loads a ready-made network. “Blank page” clears everything. “Undo” takes you one step back at any time.</li>
+   <li><b>Add elements</b>Choose the category (Network, Generators, Loads) and tap the element. Under each name it says which voltages it can connect to.</li>
+   <li><b>Build the backbone</b>Place a 110 kV source, a busbar, a 110/20 kV transformer, another busbar, then a 20/0.4 kV transformer for small loads.</li>
+   <li><b>Connect</b>Press “Connect”, then tap two elements or drag your finger from one to the other. The line automatically gets a circuit breaker and is sized for the power.</li>
+   <li><b>Set the parameters</b>Tap any element or line: floors of a block, number of houses, power of a plant, length and current rating of a line.</li>
+   <li><b>Run and analyse</b>Press “Start simulation” and follow the balance in the corner of the diagram (grid, generators, load, losses), the charts, alarms and faults, just like in the model.</li>
+  </ol>
+  <p class="tgo"><a href="#proiect">Open the editor →</a></p>
+  </details>
+ </section>
+
+ <section class="wrap">
+  <details class="tutd"><summary><h2>Tutorial: the substation model</h2><span class="tsh">steps</span></summary>
+  <ol class="steps st">
+   <li><b>Read the diagram</b>Purple 220 kV, red 110 kV, blue 20 kV, orange auxiliary supplies. Square = circuit breaker, circle = disconnector, circle with earth = earthing switch (ES). Filled = closed.</li>
+   <li><b>Zoom and explore</b>Zoom with two fingers or with +. Find the two 220 kV busbar systems, the 110 kV bus 1 sectionalised into 1A and 1B, the couplers and the metering bays.</li>
+   <li><b>Do a switching operation</b>Tap a device, then press the command button. Try opening a disconnector with the breaker closed: the interlock stops you and tells you why.</li>
+   <li><b>Do an exercise</b>Pick a switching exercise. Steps tick themselves off when you do them correctly, and at the end you learn whether you left any loads without supply.</li>
+   <li><b>Cause a fault</b>From “Faults…” choose a short circuit on a line, on a busbar or in an autotransformer. Follow auto-reclose, busbar protection, differential or breaker-failure protection in the log.</li>
+   <li><b>See what you should not do</b>Untick “Interlocks active” and open a disconnector under load: an electric arc appears and busbar protection trips the bus. Then return the substation to its normal configuration.</li>
+  </ol>
+  <p class="tgo"><a href="#statie">Open the substation →</a></p>
+  </details>
+ </section>
+
+ <section class="wrap">
+  <h2>What you learn along the way</h2>
+  <div class="chips"><span>voltage drop on lines</span><span>regulation with transformer taps</span><span>±10 % voltage limits</span><span>line-to-line and line-to-neutral voltage</span><span>current rating and cable cross-section</span><span>overcurrent and overload protection</span><span>overvoltage caused by solar PV</span><span>power balance and losses</span><span>switching and re-energising</span><span>daily load profile</span><span>busbar and bay layouts</span><span>disconnector, circuit breaker, earthing switch</span><span>interlocks</span><span>busbar protection, breaker failure, auto-reclose</span><span>auxiliary supplies and the battery</span></div>
+  <p style="margin-top:14px"><a href="#teorie" style="font-weight:700;color:var(--mv)">All explanations and formulas are in the Theory section →</a></p>
+ </section>
+</main>
+
+<main id="v-demo" hidden>
+<div class="wrap"><div class="simbar" role="group" aria-label="Simulation">
+ <span id="sky" aria-hidden="true"></span><span id="time" class="tm">Day 1 · 00:00</span>
+ <button id="play" class="runb go">Start simulation</button><button id="reset" class="rst">Reset</button>
+ <button class="sp" data-v="1">1 min/s</button><button class="sp on" data-v="10">10 min/s</button><button class="sp" data-v="60">1 h/s</button>
+</div></div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:20px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.mimic{background:var(--pan);border-radius:16px;padding:8px}
+.mimic svg{width:100%;height:auto;display:block;max-height:80vh}
+.w{stroke:var(--c,var(--dead));fill:none;stroke-width:3;stroke-linecap:round;transition:stroke .3s}
+.bus{stroke-width:6}
+.fl{stroke:#fff;stroke-width:1.6;stroke-dasharray:3 9;fill:none;animation:flow .8s linear infinite;opacity:.9}
+.fl.rev{animation-direction:reverse}.fl.off{display:none}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.cb{cursor:pointer}
+.cb rect.k{fill:var(--c,var(--dead));stroke:var(--c,var(--dead));stroke-width:2.5}
+.cb.open rect.k{fill:var(--pan)}
+.cb.open line{display:block}
+.cb line{display:none;stroke:var(--c,var(--dead));stroke-width:2.5}
+.cb text{font:600 11px Barlow,sans-serif;fill:var(--mut)}
+.lab{font:500 12px Barlow,sans-serif;fill:var(--mut)}
+.val{font:700 14px "Barlow Condensed",sans-serif;fill:var(--ink)}
+.val.bad{fill:var(--bad)}.val.warn{fill:#c98a00}
+.win{transition:fill .4s}
+.side{display:flex;flex-direction:column;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--pan);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:700 32px/1.05 "Barlow Condensed",sans-serif}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi small{font-size:20px;font-weight:600;opacity:.75}
+
+.kpi.bad{background:var(--bad);color:#fff}.kpi.bad span{color:#ffe3e3}
+.kpi.warn{background:var(--warn);color:#1c1500}.kpi.warn span{color:#3d3000}
+.alarms{background:var(--pan);border-radius:14px;padding:14px}
+.alarms h2{font-size:22px;margin-bottom:8px}
+.alarms ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.alarms li{padding:8px 10px;border-radius:8px;font-size:15px;background:light-dark(#fdecec,#3a1a1b);border-left:5px solid var(--bad)}
+.alarms li.w{background:light-dark(#fff6d9,#3a3110);border-left-color:var(--warn)}
+.alarms li.ok{background:light-dark(#e8f5f3,#123130);border-left-color:var(--pv)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.fbtn,#dok{background:var(--bad);color:#fff;border-color:var(--bad)}
+#fbox h2{color:var(--bad)}
+#flist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+#flist small{display:block;color:var(--mut);font-size:13px}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg[hidden]{display:none}
+.box{background:var(--pan);border-radius:16px;padding:18px;width:100%;max-width:540px;max-height:90vh;overflow:auto}
+.fc{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.fc input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--bad)}
+.fc b{font-weight:600}.fc small{grid-column:2;color:var(--mut);font-size:14px}
+.box .pr{margin:12px 0}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+<div class="wrap main">
+ <div class="mimic">
+ <svg id="sv" viewBox="0 0 360 560" role="img" aria-label="Single-line diagram of the network">
+  <!-- 110 kV -->
+  <rect x="115" y="6" width="130" height="32" rx="7" fill="var(--hv)"/>
+  <text x="180" y="27" text-anchor="middle" style="font:700 15px 'Barlow Condensed',sans-serif;fill:#fff">110 kV grid</text>
+  <text id="v-u110" class="val" x="252" y="27">110 kV</text>
+  <g data-s="hv" data-l="hv"><line class="w" x1="180" y1="38" x2="180" y2="60"/><line class="w" x1="180" y1="80" x2="180" y2="90"/><circle class="w" cx="180" cy="102" r="12"/></g>
+  <g data-s="mvs" data-l="mv"><circle class="w" cx="180" cy="118" r="12"/><line class="w" x1="180" y1="130" x2="180" y2="145"/><line class="w bus" x1="100" y1="145" x2="260" y2="145"/><line class="w" x1="180" y1="145" x2="180" y2="160"/></g>
+  <text class="lab" x="160" y="114" text-anchor="end">T1 · 110/20 kV</text>
+  <text class="lab" x="95" y="141" text-anchor="end">20 kV substation</text>
+  <text id="v-u20s" class="val" x="266" y="150">20.5 kV</text>
+  <!-- LEA 20 kV -->
+  <g data-s="line" data-l="mv"><path class="w" d="M180 180V330"/><path class="w" d="M180 280H296"/><rect class="w" x="296" y="264" width="58" height="32" rx="6"/></g>
+  <path id="fl-line" class="fl" d="M180 182V328"/>
+  <path id="fl-oth" class="fl" d="M180 280H294"/>
+  <text class="lab" x="190" y="214">20 kV OHL</text>
+  <text id="v-line" class="val" x="190" y="232">12 km</text>
+  <text id="v-il" class="val" x="190" y="250">0 A</text>
+  <text class="lab" x="325" y="278" text-anchor="middle">other subst.</text>
+  <text id="v-po" class="val" x="325" y="292" text-anchor="middle">0 MW</text>
+  <text id="v-u20p" class="val" x="170" y="318" text-anchor="end">20 kV</text>
+  <!-- PT -->
+  <g data-s="ptm" data-l="mv"><line class="w" x1="180" y1="350" x2="180" y2="360"/><circle class="w" cx="180" cy="372" r="12"/></g>
+  <g data-s="pt" data-l="lv"><circle class="w" cx="180" cy="388" r="12"/><line class="w" x1="180" y1="400" x2="180" y2="412"/><line class="w bus" x1="50" y1="412" x2="310" y2="412"/><line class="w" x1="100" y1="412" x2="100" y2="428"/><line class="w" x1="270" y1="412" x2="270" y2="428"/></g>
+  <text class="lab" x="160" y="378" text-anchor="end">T2 · 20/0.4 kV</text>
+  <text id="v-ld" class="val" x="198" y="384">0 %</text>
+  <text class="lab" x="46" y="402" text-anchor="end">0.4 kV</text>
+  <text id="v-u04" class="val" x="198" y="404">400 V</text>
+  <!-- bloc -->
+  <g data-s="blk" data-l="lv"><line class="w" x1="100" y1="448" x2="100" y2="472"/><line class="w" x1="100" y1="460" x2="70" y2="460"/></g>
+  <path id="fl-blk" class="fl" d="M100 450V470"/>
+  <rect x="62" y="472" width="76" height="80" rx="3" fill="light-dark(#d8dee0,#2b3b3e)"/>
+  <g id="wins"></g>
+  <text id="v-ub" class="val" x="145" y="498">0 V</text>
+  <text id="v-ubn" class="val" x="145" y="514">0 V*</text>
+  <text id="v-pb" class="lab" x="145" y="530">0 kW</text>
+  <text class="lab" x="145" y="546">block</text>
+  <!-- PV -->
+  <g data-s="pv" data-l="pv"><line class="w" x1="50" y1="460" x2="30" y2="460"/><line class="w" x1="30" y1="460" x2="30" y2="482"/></g>
+  <path id="fl-pv" class="fl" d="M30 482V460H48"/>
+  <polygon points="12,512 48,512 56,484 20,484" fill="var(--pv)" stroke="light-dark(#0c6b62,#5eead4)" stroke-width="1.5"/>
+  <path d="M24 484l-5 28M32 484l-5 28M40 484l-5 28M48 484l-5 28M16 498h38" stroke="light-dark(#0c6b62,#5eead4)" stroke-width="1"/>
+  <text class="lab" x="32" y="530" text-anchor="middle">PV</text>
+  <text id="v-ppv" class="val" x="32" y="547" text-anchor="middle">0 kW</text>
+  <!-- case -->
+  <g data-s="hs" data-l="lv"><line class="w" x1="270" y1="448" x2="270" y2="470"/><line class="w" x1="226" y1="470" x2="334" y2="470"/><line class="w" x1="230" y1="470" x2="230" y2="478"/><line class="w" x1="280" y1="470" x2="280" y2="478"/><line class="w" x1="330" y1="470" x2="330" y2="478"/></g>
+  <path id="fl-hs" class="fl" d="M270 450V468"/>
+  <g id="houses"></g>
+  <text id="v-uh" class="val" x="280" y="530" text-anchor="middle">0 V</text>
+  <text id="v-ph" class="lab" x="280" y="547" text-anchor="middle">0 kW</text>
+  <g id="cbs"></g>
+ </svg>
+ </div>
+
+ <div class="side">
+  <div class="kpis" id="kpis"></div>
+  <div class="alarms">
+   <div id="fbox" hidden><h2>Active faults</h2><ul id="flist"></ul><div class="acts" style="margin-bottom:14px"><button id="fixall">Clear all faults</button></div></div>
+   <h2>Active alarms</h2>
+   <ul id="alist"></ul>
+   <div class="acts">
+    <button id="fault" class="fbtn">Faults…</button>
+    <button id="closeall">Energise everything</button>
+    <button id="openall">De-energise everything</button>
+   </div>
+   <p class="note">Filled square = circuit breaker closed (current flows), empty with a line = open (circuit interrupted). Tap Q1…Q6 to switch.</p>
+  </div>
+ </div>
+</div>
+
+<style>
+.trends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:960px){.trends{grid-template-columns:minmax(0,1fr)}}
+.tr{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.tr h3{margin:0;font:600 17px Barlow,sans-serif}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut);margin:2px 0 6px}
+.leg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.tr canvas{width:100%;height:170px;display:block}
+</style>
+<section class="wrap">
+ <h2>The last 24 hours</h2>
+ <div class="trends">
+  <div class="tr"><h3>Voltage at the loads (V, line-to-line)</h3><div class="leg"><span><i style="background:#f2994a"></i>block</span><span><i style="background:#9b51e0"></i>houses</span><span><i style="background:var(--bad)"></i>±10 % limits</span></div><canvas id="c-u"></canvas></div>
+  <div class="tr"><h3>Current on the 20 kV line (A)</h3><div class="leg"><span><i style="background:#2f80ed"></i>current</span><span><i style="background:var(--bad)"></i>rating</span></div><canvas id="c-i"></canvas></div>
+  <div class="tr"><h3>Power in the 0.4 kV network (kW)</h3><div class="leg"><span><i style="background:#e5484d"></i>load</span><span><i style="background:#14b8a6"></i>PV</span><span><i style="background:#2f80ed"></i>net from substation</span></div><canvas id="c-p"></canvas></div>
+ </div>
+</section>
+
+<style>
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+fieldset{border:0;background:var(--pan);border-radius:14px;padding:12px 14px;margin:0}
+legend{font:700 19px "Barlow Condensed",sans-serif;padding:0;float:left;width:100%;margin-bottom:6px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:4px 0;clear:both}
+.pr span{font-size:15px}
+.pr output{font:700 17px "Barlow Condensed",sans-serif;text-align:right}
+.pr input{grid-column:1/-1;width:100%;height:30px;accent-color:var(--mv)}
+</style>
+<section class="wrap">
+ <h2>Parameters</h2>
+ <div class="presets" id="presets"></div>
+ <div class="groups" id="groups"></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+#log{list-style:none;margin:0;padding:0;background:var(--pan);border-radius:14px;max-height:340px;overflow:auto}
+#log li{padding:8px 14px;border-bottom:1px solid var(--line);font-size:15px}
+#log time{font:700 15px "Barlow Condensed",sans-serif;margin-right:8px;color:var(--mut)}
+.how{background:var(--pan);border-radius:14px;padding:14px 18px;font-size:15px}
+.how p{margin:0 0 10px}
+.how code{font-size:14px}
+footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}footer p{margin:0 0 8px;max-width:80ch}footer a{color:var(--mv);font-weight:700}
+</style>
+<section class="wrap two">
+ <div><h2>Event log</h2><ul id="log"></ul></div>
+ <div>
+  <h2>What happens behind the scenes</h2>
+  <div class="how">
+   <p>The load of the apartment block and the houses follows a daily profile (a peak in the morning and especially in the evening), and the solar panels produce according to the sun and clouds.</p>
+   <p><b>Voltages at the loads</b> are shown line-to-line / line-to-neutral (*): 400 V line-to-line means ≈ 230 V line-to-neutral, which is what you have at the socket.</p>
+   <p><b>Why is it not exactly 400 V?</b> Part of the voltage is lost on the lines, the transformer and the cables, more so the higher the load. When PV injects more than is consumed, the voltage rises. The permitted limits are ±10 % (EN 50160).</p>
+   <p><b>Protection:</b> the line trips instantly above 130 % of its current rating and after 20 min between 100 and 130 %. Transformer T2 trips after 30 min above 120 %, and the PV inverters disconnect after 10 min above 440 V.</p>
+   <p><a href="#teorie" style="font-weight:700;color:var(--mv)">The full formulas and explanations are in Theory →</a></p>
+  </div>
+ </div>
+</section>
+
+<div id="dlg" class="dlg" hidden>
+ <div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgt">
+  <h2 id="dlgt">Which faults should occur?</h2>
+  <div id="fopts"></div>
+  <label class="pr"><span>Repair time</span><output id="o-rep"></output><input type="range" id="p-rep" min="10" max="240" step="10" value="60"></label>
+  <div class="acts"><button id="dok">OK</button><button id="dno">Cancel</button></div>
+ </div>
+</div>
+</main>
+
+<style>
+.etb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 10px}
+#etime{font:700 26px/1 "Barlow Condensed",sans-serif;margin-right:6px}
+.esp.on,#econn.on{background:var(--mv);color:#fff;border-color:var(--mv)}
+#econn{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.pal{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.pal button{flex:none;display:flex;align-items:center;gap:8px}
+.pal i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.imgbox{max-width:980px}.imgbox img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;background:#fff}
+.imgb{background:var(--mv);color:#fff;border-color:var(--mv)}
+.pal small{color:var(--mut);font-size:12.5px;font-weight:500}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media(max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+.wsw{position:relative;background:var(--pan);border-radius:16px;overflow:hidden}
+#ws{display:block;width:100%;height:min(68vh,640px);min-height:380px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.zb{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zb button{width:44px;padding:0;font-size:20px}
+#toast{position:absolute;left:12px;right:66px;bottom:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:.95}
+#epanel{background:var(--pan);border-radius:16px;padding:14px 16px}
+#epanel h3{margin:0 0 6px;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.psum{font-size:15px;color:var(--mut);margin:6px 0}
+.help{padding-left:20px;font-size:15px;margin:10px 0}.help li{margin-bottom:6px}
+.psel,.nm{display:grid;gap:4px;margin:8px 0;font-size:15px}
+.psel select,.nm input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pchk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.pchk input{width:22px;height:22px;accent-color:var(--mv)}
+.live{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.live:empty{display:none}
+.bal{position:absolute;left:10px;top:10px;z-index:2;background:light-dark(rgb(255 255 255/.94),rgb(21 35 37/.94));border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;width:min(230px,58%);font-size:13px;box-shadow:0 2px 10px rgb(0 0 0/.12)}
+.bal .bh{min-height:30px;padding:0;border:0;background:none;font:700 15px "Barlow Condensed",sans-serif;color:var(--ink);width:100%;text-align:left}
+.bal .bh::after{content:" ▾";color:var(--mut)}.bal.min .bh::after{content:" ▸"}.bal.min .bb{display:none}.bal.min{width:auto}
+.bal .bb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px}
+.bal .bb b{font:700 14px "Barlow Condensed",sans-serif;text-align:right}
+.bal .bb small{grid-column:1/-1;color:var(--mut);font-size:11.5px;line-height:1.3;margin-bottom:2px}
+.bal .tot{border-top:1px solid var(--line);padding-top:3px;margin-top:2px;font-weight:600}
+.bal b.pos{color:#0f8a7e}.bal b.neg{color:var(--bad)}
+#palcat button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ws .pf{animation:puff 3s ease-out infinite;opacity:0}
+@keyframes puff{0%{transform:translateY(0);opacity:.85}100%{transform:translateY(-16px);opacity:0}}
+#ws .idle .pf{display:none}
+#ws .led{animation:blink 1.2s steps(2) infinite}@keyframes blink{50%{opacity:.2}}
+#ws .gwin{fill:#7fc1e8;transition:fill .4s}
+.pinfo{font-size:14px;color:var(--mut);margin:-2px 0 8px;line-height:1.45}.pinfo b{color:var(--ink)}
+.live b{font:700 17px "Barlow Condensed",sans-serif;text-align:right}
+.live b.bad{color:var(--bad)}.live b.warn{color:#c98a00}
+#ws .nlab{font:600 12px Barlow,sans-serif;fill:var(--ink)}
+#ws .nval{font:700 13px "Barlow Condensed",sans-serif;fill:var(--mut)}
+#ws .nval.bad,#ws .elab.bad{fill:var(--bad)}
+#ws .elab{font:600 11px Barlow,sans-serif;fill:var(--mut)}
+#ws .ehit{stroke:transparent;stroke-width:18;fill:none}
+#ws .ew{stroke:var(--c,var(--dead));stroke-width:3;fill:none;transition:stroke .3s}
+#ws .ew.es{stroke-width:7}
+#ws .ein{stroke:var(--pan);stroke-width:1.6;fill:none;pointer-events:none}
+#ws .ew.cabl{stroke-width:5.5}#ws .ew.cabl.es{stroke-width:8}
+.kindsel{flex:none;display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}.kindsel select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:0 8px}
+#ws .nf{fill:var(--c,var(--dead));transition:fill .3s}
+#ws .tw{fill:var(--pan);stroke-width:3}
+#ws .t1{stroke:var(--c1,var(--dead))}#ws .t2{stroke:var(--c2,var(--dead))}
+#ws .wall{fill:light-dark(#d8dee0,#2b3b3e)}
+#ws .ewin,#ws .ehw{fill:light-dark(#9fb3bb,#3d5257);transition:fill .4s}
+#ws .selr{fill:none;stroke:var(--mv);stroke-width:2;stroke-dasharray:5 4}
+#ws .conA .selr{stroke:var(--pv);stroke-width:3}
+#ws .nd{cursor:move}
+#ws .rub{stroke:var(--pv);stroke-width:3;stroke-dasharray:6 5;pointer-events:none}
+#ws .cb rect.k{fill:var(--c,var(--dead));stroke:var(--c,var(--dead))}
+#ws .cb.open rect.k{fill:var(--pan)}
+.elog{list-style:none;margin:0;padding:0;background:var(--pan);border-radius:14px;max-height:340px;overflow:auto}
+.elog li{padding:8px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.elog time{font:700 15px "Barlow Condensed",sans-serif;margin-right:8px;color:var(--mut)}
+</style><style>
+#v-st .stgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media(max-width:980px){#v-st .stgrid{grid-template-columns:minmax(0,1fr)}}
+.stw{position:relative;background:var(--pan);border-radius:16px;overflow:hidden}
+#stsv{display:block;width:100%;height:min(78vh,820px);min-height:420px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#stsv .w{stroke:var(--c,var(--dead));stroke-width:2.4;fill:none;transition:stroke .3s}
+#stsv .w.bar{stroke-width:6;stroke-linecap:round}
+#stsv .w.gd{stroke-dasharray:6 4}
+#stsv .jd{fill:var(--c,var(--dead))}
+#stsv .dv{cursor:pointer}
+#stsv .dv .hit{fill:transparent}
+#stsv .dv .k{fill:var(--pan);stroke:var(--c,var(--dead));stroke-width:2.4;transition:fill .2s}
+#stsv .dv.cl .k{fill:var(--c,var(--dead))}
+#stsv .dv .o{stroke:var(--c,var(--dead));stroke-width:2}
+#stsv .dv.cl .o{display:none}
+#stsv .dv .gs{stroke:var(--c,var(--dead));stroke-width:2;fill:none}
+#stsv .dv.sel .k{stroke:var(--ink);stroke-width:3.5}
+#stsv .dv.sel .hit{fill:light-dark(rgb(47 128 237/.14),rgb(120 170 255/.2));rx:6}
+#stsv .dlab{font:600 9px Barlow,sans-serif;fill:var(--mut)}#stsv .elab2{font-size:8px}
+#stsv .tcs circle{fill:none;stroke:var(--c,var(--dead));stroke-width:1.6}
+#stsv .tts circle{fill:var(--pan);stroke:var(--c,var(--dead));stroke-width:1.8}
+#stsv .xf circle{fill:var(--pan);stroke-width:3}#stsv .xf .at{fill:none;stroke-width:3}
+#stsv .xf .x1{stroke:var(--c1,var(--dead))}#stsv .xf .x2{stroke:var(--c2,var(--dead))}
+#stsv .xa{stroke:var(--ink);stroke-width:1.5}
+#stsv .arr{fill:var(--c,var(--dead))}
+#stsv .blab{font:700 13px Barlow,sans-serif;fill:var(--ink)}
+#stsv .bval{font:700 14px "Barlow Condensed",sans-serif;fill:var(--ink)}
+#stsv .clab{font:600 12px Barlow,sans-serif;fill:var(--ink)}
+#stsv .cval{font:700 12px "Barlow Condensed",sans-serif;fill:var(--mut)}
+#stsv .nlab2{font:700 12px Barlow,sans-serif;fill:var(--ink)}
+#stsv .nval2{font:700 12px "Barlow Condensed",sans-serif;fill:var(--mut)}
+#stsv .bad{fill:var(--bad)!important}
+#stsv .info .ttl{font:700 22px "Barlow Condensed",sans-serif;fill:var(--ink)}
+#stsv .info .sub{font:500 12px Barlow,sans-serif;fill:var(--mut)}
+#stsv .batb{fill:var(--bg);stroke:var(--line)}
+#stsv .batx{font:700 11px Barlow,sans-serif;fill:var(--ink)}
+.stz{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.stz button{width:44px;padding:0;font-size:20px}
+#sthint{position:absolute;left:12px;right:66px;top:12px;background:light-dark(rgb(255 255 255/.95),rgb(21 35 37/.95));border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px;pointer-events:none;transition:opacity .4s}#sthint.off{opacity:0}
+.stcard.alarms h3{font-size:22px}
+#sttoast{position:absolute;left:12px;right:66px;top:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}#sttoast.on{opacity:.95}
+#stsheet{position:absolute;left:10px;right:10px;bottom:10px;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 4px 18px rgb(0 0 0/.18);display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center}
+#stsheet[hidden]{display:none}
+#stsheet b{font:700 18px "Barlow Condensed",sans-serif;display:block}
+#stsheet span{font-size:14px;color:var(--mut)}
+#stsheet p{grid-column:1/-1;margin:2px 0 0;font-size:14px}
+#stsheet .shok{color:#0f8a7e}#stsheet .shno{color:var(--bad)}
+#shx{background:var(--acc);color:var(--onacc);border-color:var(--acc)}#shx:disabled{opacity:.4}
+.stbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 10px}
+#sttime{font:700 26px/1 "Barlow Condensed",sans-serif;margin-right:6px}
+.stsp.on{background:var(--mv);color:#fff;border-color:var(--mv)}
+.stopt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.stopt label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;font-weight:600}
+.stopt input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.stcard{background:var(--pan);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.stcard h3{margin:0 0 8px;font:700 20px "Barlow Condensed",sans-serif}
+.stk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}.stk b{font:700 17px "Barlow Condensed",sans-serif;text-align:right}
+.tapr{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;margin:6px 0;font-size:15px}.tapr b{text-align:center;font:700 18px "Barlow Condensed",sans-serif}.tapr button{padding:0;font-size:20px}.tapr small{color:var(--mut)}
+#stex h3{margin:0 0 4px;font:700 19px/1.15 "Barlow Condensed",sans-serif}
+.exi{font-size:14.5px;color:var(--mut);margin:0 0 8px}
+.exl{display:grid;gap:8px}.exl button{text-align:left;height:auto;padding:10px 12px;line-height:1.3;font-weight:500}
+.exs{margin:0 0 8px;padding-left:22px;font-size:15px}.exs li{margin-bottom:6px}.exs li.ok{color:#0f8a7e}.exs li.ok::marker{content:"✓  ";font-weight:700}
+.exr{font-weight:700;margin:4px 0 8px;font-size:15px}.exr.good{color:#0f8a7e}.exr.bad{color:var(--bad)}
+#stalist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#stalist li{padding:7px 10px;border-radius:8px;font-size:14.5px;background:light-dark(#fdecec,#3a1a1b);border-left:5px solid var(--bad)}
+#stalist li.w{background:light-dark(#fff6d9,#3a3110);border-left-color:var(--warn)}
+#stalist li.ok{background:light-dark(#e8f5f3,#123130);border-left-color:var(--pv)}
+#stflist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+#stflist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px}
+#stflist small{display:block;color:var(--mut);font-size:13px}
+#stlog li.b{color:var(--bad)}#stlog li.w{color:#b58100}
+.legst{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.legst div{background:var(--pan);border-radius:12px;padding:10px 12px;font-size:14.5px;display:grid;grid-template-columns:54px minmax(0,1fr);gap:4px 10px;align-items:center}
+.legst svg{width:54px;height:40px}
+.legst b{display:block;font-size:15px}
+</style>
+<main id="v-st" hidden>
+ <section class="wrap" style="padding-top:0">
+  <div class="stbar simbar" role="group" aria-label="Simulation">
+   <span id="sttime" class="tm">Day 1 · 00:00</span>
+   <button id="stplay" class="runb go">Start simulation</button><button id="streset" class="rst">Reset</button>
+   <button class="stsp" data-v="1">1 min/s</button><button class="stsp on" data-v="10">10 min/s</button><button class="stsp" data-v="60">1 h/s</button>
+  </div>
+  <div class="stopt">
+   <label><input type="checkbox" id="stil" checked>Interlocks active</label>
+   <label><input type="checkbox" id="start" checked>AVR on T1 (automatic voltage regulation)</label>
+  </div>
+  <div class="stgrid">
+   <div>
+    <div class="stw">
+     <svg id="stsv" aria-label="Single-line diagram of the 220/110/20 kV substation"><g id="stvp"></g></svg>
+     <div class="stz"><button id="stzin" aria-label="Zoom in">+</button><button id="stzout" aria-label="Zoom out">−</button><button id="stfit" aria-label="Whole substation" style="font-size:14px">⤢</button></div>
+     <div id="sttoast" role="status"></div><div id="sthint">Drag to move the diagram, zoom with two fingers or with +. Tap a device to operate it. ⤢ shows the whole substation.</div>
+     <div id="stsheet" hidden><div><b id="shn"></b><span id="sht"></span></div><button id="shx">Execute</button><button id="shc">Cancel</button><p id="shw"></p></div>
+    </div>
+    <p class="note">Tap a device to select it, then press the command button, just like in a real SCADA (select, then execute). Zoom the diagram with two fingers or with +.</p>
+   </div>
+   <aside>
+    <div class="stcard"><h3>General measurements</h3><div class="stk"><span>Frequency</span><b id="stfreq">50.00 Hz</b><span>Power received at 220 kV</span><b id="stimp">0 MW</b></div></div>
+    <div class="stcard alarms" style="padding:14px"><div id="stfbox" hidden><h3 style="color:var(--bad)">Active faults</h3><ul id="stflist"></ul></div><h3>Active alarms</h3><ul id="stalist"></ul><div class="acts" style="margin-top:12px"><button id="stfault" class="fbtn">Faults…</button><button id="stnorm">Normal configuration</button></div></div>
+    <div class="stcard"><h3>Switching exercises</h3><div id="stex"></div></div>
+    <div class="stcard"><h3>Settings</h3><div id="stpar"></div></div>
+   </aside>
+  </div>
+ </section>
+ <section class="wrap">
+  <h2>The last 24 hours</h2>
+  <div class="trends" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+   <div class="tr"><h3>Busbar voltages (% of nominal)</h3><div class="leg"><span><i style="background:#8b5cf6"></i>bus 1 · 220 kV</span><span><i style="background:#e5484d"></i>bus 1A · 110 kV</span><span><i style="background:#f2994a"></i>bus 1B</span><span><i style="background:#64748b"></i>bus 2 · 110 kV</span><span><i style="background:#2f80ed"></i>20 kV</span></div><canvas id="stc-u"></canvas></div>
+   <div class="tr"><h3>Transformer loading (%)</h3><div class="leg"><span><i style="background:#8b5cf6"></i>AT1</span><span><i style="background:#14b8a6"></i>AT2</span><span><i style="background:#2f80ed"></i>T1</span><span><i style="background:#e5484d"></i>100 %</span></div><canvas id="stc-l"></canvas></div>
+  </div>
+ </section>
+ <section class="wrap two">
+  <div><h2>Event log</h2><ul id="stlog" class="elog"></ul></div>
+  <div>
+   <h2>What you see in the diagram</h2>
+   <div class="legst">
+    <div><svg viewBox="0 0 54 40"><path d="M27 2V38" stroke="#e5484d" stroke-width="2.4"/><rect x="20" y="13" width="14" height="14" fill="#e5484d" stroke="#e5484d" stroke-width="2.4"/></svg><span><b>Circuit breaker</b>Filled = closed, empty with a diagonal = open. Interrupts load and short-circuit currents.</span></div>
+    <div><svg viewBox="0 0 54 40"><path d="M27 2V38" stroke="#e5484d" stroke-width="2.4"/><circle cx="27" cy="20" r="6.5" fill="#e5484d" stroke="#e5484d" stroke-width="2.4"/></svg><span><b>Disconnector</b>Filled circle = closed. Provides a visible isolation gap. Never operated under load.</span></div>
+    <div><svg viewBox="0 0 54 40"><path d="M8 12H22" stroke="#b7791f" stroke-width="2.4"/><circle cx="28" cy="12" r="5.5" fill="#b7791f" stroke="#b7791f" stroke-width="2.4"/><path d="M28 17.5V24M22 24H34M24 27H32M26 30H30" stroke="#b7791f" stroke-width="2"/></svg><span><b>Earthing switch (ES)</b>Earths the section that has been de-energised. Earthed sections are shown brown and dashed.</span></div>
+    <div><svg viewBox="0 0 54 40"><path d="M27 0V5Q40 5 38 22" fill="none" stroke="#8b5cf6" stroke-width="2.6"/><circle cx="27" cy="25" r="11" fill="none" stroke="#e5484d" stroke-width="2.6"/><path d="M27 36V40" stroke="#e5484d" stroke-width="2.6"/></svg><span><b>Autotransformer 220/110 kV</b>A single common winding (the circle), with the 220 kV tap entering from the top right. It has an adjustable tap changer.</span></div>
+    <div><svg viewBox="0 0 54 40"><circle cx="27" cy="16" r="6" fill="none" stroke="#e5484d" stroke-width="1.8"/><circle cx="27" cy="24" r="6" fill="none" stroke="#e5484d" stroke-width="1.8"/></svg><span><b>Metering bay (VT)</b>Voltage transformers: this is where the busbar voltage readings come from.</span></div>
+    <div><svg viewBox="0 0 54 40"><path d="M2 12H52" stroke="#8b5cf6" stroke-width="5"/><path d="M2 26H52" stroke="#e5484d" stroke-width="5"/><path d="M2 38H52" stroke="#2f80ed" stroke-width="5"/></svg><span><b>Colours</b>Purple 220 kV, red 110 kV, blue 20 kV, orange 0.4 kV, grey de-energised.</span></div>
+   </div>
+   <p class="note" style="font-size:15px;margin-top:12px"><b>Substation bays:</b> every line or transformer has a bay with disconnectors to bus 1 (SB1) and bus 2 (SB2), a circuit breaker (Q), a current transformer, a line or transformer disconnector (SL / ST) and earthing switches. The bus coupler connects bus 1 with bus 2. The bus section coupler is a separate bay, with a disconnector to each section, a circuit breaker and a current transformer: it connects the two sections of the 110 kV bus 1 (1A and 1B). In the normal configuration, the 110 kV bus 2 is held in reserve.</p>
+   <p class="note" style="font-size:15px"><b>Earthing switches:</b> at 110 kV and 220 kV, on all lines and on the busbars (ES-B, in the metering bays). At 220 kV also on every section between devices: ES-CB between the busbar disconnectors and the breaker, ES-CL / ES-CT between the breaker and the line or transformer disconnector, ES-L / ES-T after it, and at the coupler ES-CB1 and ES-CB2. This follows common European practice (in Romania, the PE 101 standard).</p>
+  </div>
+ </section>
+</main>
+<div id="stdlg" class="dlg" hidden>
+ <div class="box" role="dialog" aria-modal="true" aria-labelledby="stdlgt">
+  <h2 id="stdlgt">Which faults should occur in the substation?</h2>
+  <div id="stfopts"></div>
+  <label class="pchk"><input type="checkbox" id="stperm"><span>Line faults are permanent (auto-reclose fails)</span></label>
+  <div class="acts"><button id="stdok" style="background:var(--bad);color:#fff;border-color:var(--bad)">OK</button><button id="stdno">Cancel</button></div>
+ </div>
+</div>
+
+<main id="v-proj" hidden>
+ <section class="wrap" style="padding-top:0">
+  <div class="etb simbar" role="group" aria-label="Simulation">
+   <span id="etime" class="tm">Day 1 · 00:00</span>
+   <button id="eplay" class="runb go">Start simulation</button><button id="ereset" class="rst">Reset</button>
+   <button class="esp" data-v="1">1 min/s</button><button class="esp on" data-v="10">10 min/s</button><button class="esp" data-v="60">1 h/s</button>
+  </div>
+  <div class="pal" id="palcat"><button id="econn">Connect</button><label class="kindsel"><span>New line:</span><select id="ekind"><option value="auto">automatic</option><option value="LEA">overhead (OHL)</option><option value="cab">underground cable</option></select></label><button data-c="net">Network</button><button data-c="gen">Generators</button><button data-c="cons">Loads</button><button id="eundo">Undo</button><button id="eex">Example network</button><button id="eclr">Blank page</button><button id="eimg" class="imgb">Save as image</button></div>
+  <div class="pal" id="pal"></div>
+  <div style="display:none"></div>
+  <div class="edgrid">
+   <div class="wsw">
+    <svg id="ws" aria-label="Workspace with the network diagram">
+     <defs><pattern id="gridp" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="var(--line)"/></pattern></defs>
+     <rect width="100%" height="100%" fill="url(#gridp)"/>
+     <g id="vp"></g>
+    </svg>
+    <div id="bal" class="bal"><button class="bh" aria-expanded="true">Power balance</button><div class="bb"></div></div>
+    <div class="zb"><button id="ezin" aria-label="Zoom in">+</button><button id="ezout" aria-label="Zoom out">−</button><button id="efit" aria-label="Fit the whole network" style="font-size:14px">⤢</button></div>
+    <div id="toast" role="status"></div>
+   </div>
+   <aside id="epanel"></aside>
+  </div>
+ </section>
+ <section class="wrap" style="padding-top:0">
+  <div class="alarms">
+   <div id="efbox" hidden><h2>Active faults</h2><ul id="eflist"></ul><div class="acts" style="margin-bottom:14px"><button id="efixall">Clear all faults</button></div></div>
+   <h2>Active alarms</h2>
+   <ul id="ealist"></ul>
+   <div class="acts">
+    <button id="efault" class="fbtn">Faults…</button>
+    <button id="ecloseall">Energise everything</button>
+    <button id="eopenall">De-energise everything</button>
+   </div>
+  </div>
+ </section>
+ <section class="wrap">
+  <h2>The last 24 hours</h2>
+  <div class="trends">
+   <div class="tr"><h3>Voltage at the loads (% of nominal voltage)</h3><div class="leg" id="eleg-u"></div><canvas id="ec-u"></canvas></div>
+   <div class="tr"><h3>Line and transformer loading (%)</h3><div class="leg" id="eleg-l"></div><canvas id="ec-l"></canvas></div>
+   <div class="tr"><h3>Power in the network (<span id="ec-p-u">kW</span>)</h3><div class="leg"><span><i style="background:#e5484d"></i>total load</span><span><i style="background:#14b8a6"></i>local generators</span><span><i style="background:#2f80ed"></i>from grid (negative = exported to grid)</span></div><canvas id="ec-p"></canvas></div>
+  </div>
+ </section>
+ <section class="wrap">
+  <h2>Event log</h2>
+  <ul id="elog" class="elog"></ul>
+ </section>
+</main>
+<style>
+#v-teo{--w:840px}
+.teo{max-width:var(--w)}
+.teo h2{font-size:clamp(28px,4.5vw,40px);margin:8px 0 10px}
+.teo h3{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:28px 0 8px;scroll-margin-top:70px}
+.teo p,.teo li{font-size:16.5px}
+.teo p{margin:0 0 12px}
+.teo ul,.teo ol{margin:0 0 12px;padding-left:22px}.teo li{margin-bottom:5px}
+.part{background:light-dark(var(--band),#173b3c);color:#fff;border-radius:16px;padding:16px 20px;margin:20px 0 6px}
+.part h2{margin:0;color:#fff}.part p{margin:6px 0 0;color:#cfe3e1}
+.fx{background:var(--pan);border-left:5px solid var(--mv);border-radius:10px;padding:12px 16px;margin:10px 0 14px;font-size:16px}
+.fx .eq{font:italic 500 clamp(17px,4.6vw,20px)/1.5 "Times New Roman",Georgia,serif;display:block;margin:2px 0 6px;overflow-x:auto;white-space:nowrap}
+.fx .eq + .eq{margin-top:-2px}
+.fx small{display:block;color:var(--mut);font-size:14.5px;line-height:1.45}
+.ex{background:light-dark(#fff8e6,#2d2712);border-left:5px solid var(--warn);border-radius:10px;padding:12px 16px;margin:10px 0 14px;font-size:15.5px}
+.ex b:first-child{display:block;margin-bottom:2px}
+.fig{background:var(--pan);border-radius:14px;padding:12px;margin:10px 0 14px}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.toc{display:flex;gap:8px;overflow-x:auto;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:3}
+.toc button{flex:none;min-height:40px;font-size:14.5px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 14px;background:var(--pan);border-radius:10px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-weight:700;background:light-dark(#eef1ef,#1b2c2e)}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}
+@media(max-width:640px){.gl{grid-template-columns:minmax(0,1fr)}}
+.gl div{background:var(--pan);border-radius:10px;padding:10px 12px;font-size:15px}
+.gl b{display:block}
+</style>
+<main id="v-teo" hidden>
+ <div class="wrap">
+  <nav class="toc" aria-label="Chapters">
+   <button data-go="t-sen">The power system</button><button data-go="t-trif">Three-phase quantities</button><button data-go="t-du">Voltage drop</button><button data-go="t-pierd">Losses</button><button data-go="t-tr">The transformer</button><button data-go="t-lin">Lines and cables</button><button data-go="t-dg">Distributed generation</button><button data-go="t-calc">Load flow</button><button data-go="t-st">Substations</button><button data-go="t-sch">Busbar layouts</button><button data-go="t-cel">Bays</button><button data-go="t-ech">Equipment</button><button data-go="t-scc">Short circuit</button><button data-go="t-norm">Normal configuration</button><button data-go="t-scada">What SCADA is</button><button data-go="t-ap">Switching devices</button><button data-go="t-man">Switching</button><button data-go="t-prot">Protection</button><button data-go="t-al">Alarms</button><button data-go="t-op">During a fault</button><button data-go="t-gl">Glossary</button>
+  </nav>
+  <div class="teo">
+   <div class="part"><h2>Part I. Power networks</h2><p>The concepts and formulas that the simulator also uses.</p></div>
+
+   <h3 id="t-sen">1. How the power system is organised</h3>
+   <p>Electricity goes through four stages: <b>generation</b> in power plants, <b>transmission</b> over long distances at very high voltages, <b>distribution</b> to towns and villages, and <b>consumption</b>. Between the stages, transformers step the voltage up or down.</p>
+   <figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="The chain generation, transmission, distribution, consumption with the voltage levels">
+    <g font-family="Barlow,sans-serif" font-size="13" text-anchor="middle">
+     <rect x="10" y="30" width="150" height="70" rx="10" fill="#14b8a6"/><text x="85" y="60" fill="#fff" font-weight="700" font-size="16">Generation</text><text x="85" y="80" fill="#fff">plants: 10–24 kV</text>
+     <rect x="205" y="30" width="160" height="70" rx="10" fill="#e5484d"/><text x="285" y="60" fill="#fff" font-weight="700" font-size="16">Transmission</text><text x="285" y="80" fill="#fff">400 · 220 kV</text>
+     <rect x="410" y="30" width="160" height="70" rx="10" fill="#2f80ed"/><text x="490" y="60" fill="#fff" font-weight="700" font-size="16">Distribution</text><text x="490" y="80" fill="#fff">110 · 20 kV · 0.4 kV</text>
+     <rect x="615" y="30" width="135" height="70" rx="10" fill="#f2994a"/><text x="682" y="60" fill="#fff" font-weight="700" font-size="16">Consumption</text><text x="682" y="80" fill="#fff">400 V / 230 V</text>
+     <path d="M162 65h38M367 65h38M572 65h38" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/>
+     <text x="182" y="125" fill="var(--mut)">steps U up</text><text x="387" y="125" fill="var(--mut)">steps U down</text><text x="592" y="125" fill="var(--mut)">steps U down</text>
+    </g><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+   </svg><figcaption>In the European Union, the transmission network (400 and 220 kV, in some countries also 380 or 150 kV) is run by a transmission system operator (TSO) in each country, coordinated through ENTSO-E. Distribution networks (110 kV, medium voltage typically 10 or 20 kV, and low voltage 0.4 kV) are run by distribution system operators (DSOs).</figcaption></figure>
+   <p><b>Why high voltages?</b> For the same power, a higher voltage means a lower current, and the losses depend on the square of the current.</p>
+   <div class="ex"><b>Example: 10 MW carried at 20 kV and at 110 kV (cos φ = 0.9)</b>At 20 kV: I = 10 000 / (√3 · 20 · 0.9) ≈ 321 A. At 110 kV: I ≈ 58 A. Losses on the same line fall by a factor of (110/20)² ≈ 30.</div>
+
+   <h3 id="t-trif">2. Quantities in a three-phase network</h3>
+   <p>Networks are three-phase. The voltage quoted for a network (20 kV, 0.4 kV) is the <b>line-to-line voltage</b>. The voltage between one phase and neutral is √3 times smaller.</p>
+   <div class="fx"><span class="eq">U<sub>ph</sub> = U / √3 &nbsp;&nbsp;→&nbsp;&nbsp; 400 V / √3 ≈ 230 V</span><small>This is how the 400 V of the network relates to the 230 V at the socket.</small></div>
+   <p>Power has three components: <b>active</b> P (kW), which does useful work; <b>reactive</b> Q (kvar), which builds the magnetic fields in motors and transformers; and <b>apparent</b> S (kVA), which equipment is sized for.</p>
+   <div class="fx"><span class="eq">S = √3 · U · I</span><span class="eq">P = S · cos φ &nbsp;&nbsp; Q = S · sin φ</span><span class="eq">S² = P² + Q²</span><small>cos φ is the power factor. For ordinary loads it is about 0.9–0.95. If it is too low, the customer also pays for reactive energy.</small></div>
+   <figure class="fig"><svg viewBox="0 0 360 170" role="img" aria-label="The power triangle"><g font-family="Barlow,sans-serif" font-size="15"><path d="M40 140H290V40Z" fill="light-dark(#e8f1fd,#1a2c40)" stroke="var(--ink)" stroke-width="2"/><path d="M40 140H290" stroke="#e5484d" stroke-width="4"/><path d="M290 140V40" stroke="#2f80ed" stroke-width="4"/><path d="M40 140L290 40" stroke="#14b8a6" stroke-width="4"/><text x="160" y="162" fill="#e5484d" font-weight="700">P (active)</text><text x="298" y="95" fill="#2f80ed" font-weight="700">Q</text><text x="120" y="88" fill="#0f8a7e" font-weight="700" transform="rotate(-21 140 90)">S (apparent)</text><path d="M90 140A50 50 0 0 0 86 122" fill="none" stroke="var(--ink)"/><text x="96" y="134" fill="var(--ink)">φ</text></g></svg><figcaption>The power triangle: the smaller the angle φ, the more of the apparent power is useful power.</figcaption></figure>
+
+   <h3 id="t-du">3. Voltage drop</h3>
+   <p>The current flowing through a line meets the line's resistance R and reactance X. Part of the voltage is “lost” on the way, so at the end of the line the voltage is lower than at the start.</p>
+   <div class="fx"><span class="eq">ΔU ≈ (P · R + Q · X) / U</span><span class="eq">R = r<sub>0</sub> · l &nbsp;&nbsp;&nbsp; X = x<sub>0</sub> · l</span><small>r<sub>0</sub>, x<sub>0</sub> in Ω/km, l in km. With P in kW, Q in kvar, R and X in Ω and U in kV, the result comes out in volts. This is the approximate formula used throughout ScadABC.</small></div>
+   <div class="ex"><b>Example: the 20 kV line in the network model</b>12 km, r<sub>0</sub> = 0.42 Ω/km, x<sub>0</sub> = 0.38 Ω/km, so R ≈ 5 Ω and X ≈ 4.6 Ω. At 3 MW and 1.3 Mvar: ΔU ≈ (3000·5 + 1300·4.6)/20.5 ≈ 1020 V, about 5 % of 20 kV.</div>
+   <p><b>Permitted limits.</b> The European standard EN 50160 requires the voltage in low- and medium-voltage networks to stay within <b>±10 %</b> of nominal (for 95 % of the 10-minute averages over a week). At 400 V this means 360–440 V line-to-line, or about 207–253 V line-to-neutral.</p>
+   <figure class="fig"><svg viewBox="0 0 620 210" role="img" aria-label="Voltage profile along a line, with and without solar PV"><g font-family="Barlow,sans-serif" font-size="13"><path d="M50 30V180H600" stroke="var(--ink)" fill="none"/><path d="M50 50H600M50 160H600" stroke="#e5484d" stroke-dasharray="6 5"/><text x="54" y="45" fill="#e5484d">+10 %</text><text x="54" y="175" fill="#e5484d">−10 %</text><path d="M50 105H600" stroke="var(--line)"/><text x="10" y="109" fill="var(--mut)">Un</text><path d="M50 90C200 105 400 135 600 150" stroke="#2f80ed" stroke-width="3" fill="none"/><path d="M50 90C200 80 400 62 600 44" stroke="#14b8a6" stroke-width="3" fill="none"/><text x="470" y="142" fill="#2f80ed" font-weight="700">evening, high load</text><text x="440" y="48" fill="#0f8a7e" font-weight="700">noon, PV injecting</text><text x="44" y="198" fill="var(--mut)">substation</text><text x="530" y="198" fill="var(--mut)">end of line</text></g></svg><figcaption>Along the line, the voltage falls when the network supplies loads. When solar PV injects more than is consumed locally, the voltage rises and can exceed the upper limit.</figcaption></figure>
+
+   <h3 id="t-pierd">4. Power losses</h3>
+   <p>In any conductor, current produces heat. This is lost power, which still has to be generated by power plants.</p>
+   <div class="fx"><span class="eq">ΔP<sub>line</sub> = 3 · I² · R</span><span class="eq">ΔP<sub>trafo</sub> = P<sub>0</sub> + P<sub>k</sub> · (S / S<sub>n</sub>)²</span><small>P<sub>0</sub> are the iron losses (magnetic core): constant as long as the transformer is energised. P<sub>k</sub> are the copper losses (windings): they grow with the square of the loading. In ScadABC: P<sub>0</sub> = 0.15 % · S<sub>n</sub> and P<sub>k</sub> = 1 % · S<sub>n</sub>.</small></div>
+   <p><b>The power balance</b> must close at every moment. What enters the network equals what is consumed plus what is lost:</p>
+   <div class="fx"><span class="eq">P<sub>from grid</sub> + P<sub>generators</sub></span><span class="eq">= P<sub>load</sub> + P<sub>losses</sub></span><small>This is exactly what the “Power balance” box in the editor shows. If local generators produce more, P<sub>from grid</sub> becomes negative: the network sends energy back to the grid.</small></div>
+
+   <h3 id="t-tr">5. The transformer</h3>
+   <p>A transformer changes the voltage level while keeping (almost) the same power. Its main data are the rated power S<sub>n</sub>, the voltage ratio (110/20 kV, 20/0.4 kV) and the short-circuit voltage u<sub>k</sub>.</p>
+   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">X<sub>T</sub> ≈ u<sub>k</sub> · U<sub>n</sub>² / S<sub>n</sub> &nbsp;&nbsp;&nbsp; R<sub>T</sub> ≈ u<sub>r</sub> · U<sub>n</sub>² / S<sub>n</sub></span><small>u<sub>k</sub> is about 4–6 % for distribution transformers and 10–12 % for substation transformers. The higher u<sub>k</sub>, the better the transformer limits the short-circuit current, but its voltage drop is also larger.</small></div>
+   <div class="ex"><b>Example: a 630 kVA distribution transformer</b>On the 0.4 kV side: I<sub>n</sub> = 630 / (√3 · 0.4) ≈ 909 A. That is why the connection between the transformer and the 0.4 kV busbar uses several cables in parallel.</div>
+   <p><b>Taps</b> are connection points on the winding that slightly change the voltage ratio, to bring the voltage close to nominal. 110/20 kV substation transformers usually have an on-load tap changer with many small steps (in the simulator, ±8 steps of 1.25 %). 20/0.4 kV transformers usually have ±2 × 2.5 %, changed only with the transformer de-energised.</p>
+   <p>Normal loading is below 100 %. Above that the transformer heats up, and prolonged overload shortens the life of its insulation.</p>
+
+   <h3 id="t-lin">6. Overhead lines and cables</h3>
+   <p>The resistance of a conductor depends on the material and the cross-section. A larger cross-section means lower resistance and a higher current rating.</p>
+   <div class="fx"><span class="eq">R = ρ · l / S</span><small>ρ ≈ 0.0283 Ω·mm²/m for aluminium and 0.0175 for copper, at 20 °C. The hotter the conductor, the higher its resistance.</small></div>
+   <table class="tbl"><thead><tr><th></th><th>Overhead line (OHL)</th><th>Underground cable</th></tr></thead><tbody>
+    <tr><td>Reactance x<sub>0</sub></td><td>high: 0.35–0.4 Ω/km</td><td>low: 0.08–0.15 Ω/km</td></tr>
+    <tr><td>Cost</td><td>lower</td><td>several times higher</td></tr>
+    <tr><td>Faults</td><td>more frequent (wind, trees, birds), but easy to find</td><td>rare, but hard to locate and repair</td></tr>
+    <tr><td>Where used</td><td>between towns, in rural areas</td><td>in cities, in substations, at distribution transformers</td></tr>
+   </tbody></table>
+   <p><b>The current rating</b> (ampacity) is the maximum current at which the conductor does not heat up beyond its permitted temperature. It depends on the cross-section, the material and how it is installed (in air, in the ground, how many cables lie side by side). In the editor you only choose the current rating, and R and X are taken from a table of standard cross-sections.</p>
+
+   <h3 id="t-dg">7. Distributed generation</h3>
+   <p>Solar panels on houses and blocks, wind farms and small plants are connected directly to the distribution network, close to the loads. When they produce more than is consumed locally, power flows <b>in reverse</b>, towards the substation. In the voltage-drop formula P becomes negative, so the voltage <b>rises</b>.</p>
+   <p>That is why PV inverters have overvoltage protection and disconnect themselves when the voltage exceeds the limit. In ScadABC this happens after 10 minutes above 110 % of the nominal voltage.</p>
+   <p>Large plants are used differently. Nuclear plants produce constantly at full power (base load). Hydro plants start quickly and cover load peaks. Combined heat and power (CHP) plants produce electricity and heat for the city at the same time.</p>
+
+   <h3 id="t-calc">8. How the state of a network is calculated</h3>
+   <p>A “load flow” calculation finds the voltages at all nodes and the powers and currents on all lines, for a given load. In real, meshed networks, iterative methods such as Newton-Raphson are used. For <b>radial</b> networks (every load has only one path to the source) there is a simpler method, which ScadABC uses:</p>
+   <ol><li><b>Towards the source:</b> starting from the ends of the network, the powers of loads and generators, plus losses, are added up all the way to the source.</li><li><b>From the source:</b> starting from the source voltage, the voltage drop on each line and transformer is subtracted, all the way to the ends.</li></ol>
+   <p>For every moment of the day, the load is taken from a <b>load profile</b>: houses peak in the morning and especially in the evening, schools and offices during the day, and three-shift factories are almost constant.</p>
+
+   <div class="part"><h2>Part II. Substations</h2><p>How substations are built and why the diagrams look the way they do.</p></div>
+
+   <h3 id="t-st">9. What a substation is</h3>
+   <p>A substation is the place where several lines meet and where the voltage is usually transformed from one level to another. By role, substations can be:</p>
+   <ul>
+    <li><b>transformer substations</b>: they connect networks of different voltages, for example 220/110 kV or 110/20 kV (like the one in Substation model);</li>
+    <li><b>switching substations</b>: they connect several lines of the same voltage, without transformers;</li>
+    <li><b>generation substations</b>: they take the power of a plant and send it into the network;</li>
+    <li><b>distribution transformer substations</b>: the smallest, stepping 20 kV down to 0.4 kV for consumers.</li>
+   </ul>
+   <p>At 110 kV and above, the equipment usually stands <b>outdoors</b> (air-insulated, AIS), on steel structures. In cities, <b>SF<sub>6</sub> gas-insulated</b> substations (GIS) are also used, which take several times less space. At 20 kV, the equipment is mounted in enclosed <b>metal-clad switchgear</b>, indoors.</p>
+
+   <h3 id="t-sch">10. Busbar layouts</h3>
+   <p>The way bays are connected to the busbars decides how reliable and how flexible a substation is. The most common layouts:</p>
+   <table class="tbl"><thead><tr><th>Layout</th><th>Advantage</th><th>Disadvantage</th></tr></thead><tbody>
+    <tr><td><b>Single busbar</b></td><td>simple and cheap</td><td>a busbar fault stops the whole substation</td></tr>
+    <tr><td><b>Sectionalised single busbar</b></td><td>a fault stops only half</td><td>a feeder cannot be moved from one section to the other</td></tr>
+    <tr><td><b>Double busbar</b>, with a bus coupler</td><td>any bay can be moved to either busbar without interruption; one busbar can be taken out for maintenance</td><td>more disconnectors, more complicated switching</td></tr>
+    <tr><td><b>Double busbar with one sectionalised bus</b></td><td>the flexibility of the double busbar plus separation into sections</td><td>the most complex of the busbar layouts</td></tr>
+    <tr><td><b>With a transfer busbar</b></td><td>a breaker can be taken out for maintenance without stopping its line</td><td>one extra busbar and bay</td></tr>
+    <tr><td><b>Breaker-and-a-half</b></td><td>very reliable: any breaker can be taken out without interruption; used at 400 kV</td><td>expensive: 3 breakers for 2 circuits</td></tr>
+   </tbody></table>
+   <p>Substation model has three of them: <b>double busbar</b> at 220 kV, <b>double busbar with bus 1 sectionalised</b> at 110 kV, and <b>single busbar</b> at 20 kV and for auxiliary supplies.</p>
+
+   <h3 id="t-cel">11. Substation bays</h3>
+   <p>Every circuit entering the substation has its own bay, a set of devices connected to the busbars. A typical line bay, starting from the busbars, has:</p>
+   <ol>
+    <li>the <b>busbar disconnectors</b> SB1 and SB2 (they choose which busbar the bay works on);</li>
+    <li>the <b>circuit breaker</b>, which switches load and short-circuit current;</li>
+    <li>the <b>current transformers</b> (CT), for metering and protection;</li>
+    <li>the <b>line disconnector</b> (SL) or transformer disconnector (ST);</li>
+    <li>the <b>earthing switches</b>;</li>
+    <li>the <b>voltage transformers</b> (VT) and the <b>surge arresters</b>, which protect the insulation from overvoltages caused by lightning and switching.</li>
+   </ol>
+   <p>Besides line and transformer bays, a substation has: the <b>bus coupler</b> (connects bus 1 with bus 2), the <b>bus section coupler</b> (connects two sections of the same busbar), the <b>metering bays</b> (a VT on each busbar, where the busbar voltage comes from) and the <b>auxiliary supply</b> bays.</p>
+   <p><b>Earthing switches</b> are fitted on all high-voltage lines and on busbars of 110 kV and above. At 220 kV and above, they are placed on every section between devices: between the busbar disconnectors and the breaker, between the breaker and the line disconnector, and after it. (The model follows the Romanian standard PE 101; other European utilities use very similar rules.)</p>
+
+   <h3 id="t-ech">12. Primary and secondary equipment</h3>
+   <p><b>Primary equipment</b> is what the energy flows through: busbars, circuit breakers (with arc quenching in SF<sub>6</sub> or in vacuum), disconnectors, power and instrument transformers, surge arresters, shunt reactors and capacitor banks (for controlling reactive power and voltage).</p>
+   <p><b>Secondary equipment</b> supervises and controls: protection, automation (auto-reclose, automatic voltage regulation), metering, the SCADA system. It is supplied from the <b>auxiliary supplies</b>:</p>
+   <ul>
+    <li><b>AC</b> (0.4 kV), from an auxiliary transformer: lighting, transformer cooling, heating, rectifiers;</li>
+    <li><b>DC</b> (usually 220 V or 110 V), from a <b>battery</b>. The battery keeps protection and controls working even if the substation loses its AC supply. Without it, the breakers could no longer be operated during a fault.</li>
+   </ul>
+
+   <h3 id="t-scc">13. Rated currents and short-circuit currents</h3>
+   <p>Substation equipment is chosen for two currents: the <b>rated</b> current, which it carries permanently, and the <b>short-circuit</b> current, which the breaker must be able to interrupt.</p>
+   <div class="fx"><span class="eq">I<sub>n</sub> = S<sub>n</sub> / (√3 · U<sub>n</sub>)</span><span class="eq">I<sub>sc</sub> = S<sub>sc</sub> / (√3 · U<sub>n</sub>)</span><small>S<sub>sc</sub> is the short-circuit power at that point, in MVA. The “stronger” the network behind it, the higher S<sub>sc</sub>. A breaker's rating plate reads, for example, 3150 A / 40 kA: the rated current and the short-circuit current it can interrupt.</small></div>
+   <div class="ex"><b>Example from the model substation</b>A 200 MVA autotransformer has I<sub>n</sub> ≈ 200 / (√3 · 220) ≈ 525 A at 220 kV and ≈ 1050 A at 110 kV. If the short-circuit power on the 220 kV busbars is 8000 MVA, then I<sub>sc</sub> ≈ 8000 / (√3 · 220) ≈ 21 kA.</div>
+   <p>Transformers limit the short-circuit current. A transformer lets through at most S<sub>n</sub> / u<sub>k</sub>, and powers “in series” combine like resistors in parallel:</p>
+   <div class="fx"><span class="eq">S<sub>sc,T</sub> = S<sub>n</sub> / u<sub>k</sub></span><span class="eq">1 / S<sub>sc,110</sub> = 1 / S<sub>sc,220</sub> + 1 / S<sub>sc,T</sub></span><small>Example: two 200 MVA autotransformers with u<sub>k</sub> = 11 % in parallel give 2 · 200 / 0.11 ≈ 3640 MVA. With 8000 MVA behind them, about 2500 MVA remain at 110 kV, i.e. I<sub>sc</sub> ≈ 13 kA. That is why 110 kV equipment has a different breaking current from 220 kV equipment.</small></div>
+
+   <h3 id="t-norm">14. The normal operating configuration</h3>
+   <p>Every substation has a <b>normal configuration</b>, approved by the dispatcher: which devices are closed, which busbar each bay is connected to, which couplers are closed. Official substation diagrams carry exactly this title, “Normal operating diagram”, with the period it is valid for. Any deviation from it is made through <b>switching</b>, following a switching schedule that sets the exact order of operations (see “Switching order” below). After the work is finished, the substation is returned to its normal configuration. In Substation model, the “Normal configuration” button does exactly that.</p>
+
+   <div class="part"><h2>Part III. SCADA</h2><p>How the network is supervised and controlled from the control room.</p></div>
+
+   <h3 id="t-scada">15. What a SCADA system is</h3>
+   <p>SCADA (Supervisory Control And Data Acquisition) gathers data from the whole network in one place, displays it to operators and lets them send commands remotely. A typical system has:</p>
+   <ul>
+    <li><b>Equipment in substations:</b> RTUs (remote terminal units) and numerical protection relays (IEDs). They read the measurements and device positions and execute commands.</li>
+    <li><b>Instrument transformers:</b> current transformers (CT) and voltage transformers (VT) step high currents and voltages down to values that devices can measure (for example 1 A or 100 V).</li>
+    <li><b>Communication:</b> data networks with standard protocols, for example IEC 60870-5-104 between substations and the control centre, or IEC 61850 inside substations.</li>
+    <li><b>SCADA servers and the historian</b>, which keep all values and events.</li>
+    <li><b>The operator interface (HMI):</b> the coloured single-line diagrams, alarm lists and charts. The network model imitates such an interface.</li>
+   </ul>
+   <p>Information falls into three categories: <b>measurements</b> (values: U, I, P, Q), <b>indications</b> (states: breaker closed or open, protection operated) and <b>commands</b> (close, open, change tap).</p>
+
+   <h3 id="t-ap">16. Switching devices</h3>
+   <table class="tbl"><thead><tr><th>Device</th><th>What it does</th><th>What it cannot do</th></tr></thead><tbody>
+    <tr><td><b>Circuit breaker</b></td><td>Closes and opens the circuit under load. Also interrupts short-circuit currents, when commanded by protection.</td><td>It gives no visible isolation gap. It is not enough for safe working.</td></tr>
+    <tr><td><b>Disconnector</b></td><td>Creates a visible, safe break in the circuit.</td><td>It must not be operated under load: a dangerous electric arc would form.</td></tr>
+    <tr><td><b>Switch-disconnector</b></td><td>Can interrupt normal load currents.</td><td>It does not interrupt short-circuit currents (so it is combined with fuses).</td></tr>
+    <tr><td><b>Earthing switch</b></td><td>Earths the de-energised section, so that people can work safely.</td><td>It is closed only after the absence of voltage has been verified.</td></tr>
+   </tbody></table>
+   <figure class="fig"><svg viewBox="0 0 520 190" role="img" aria-label="Line bay: busbar, busbar disconnector, circuit breaker, line disconnector, earthing switch, line"><g font-family="Barlow,sans-serif" font-size="13"><path d="M30 30H490" stroke="#2f80ed" stroke-width="6"/><text x="30" y="20" fill="var(--mut)">20 kV busbar</text><path d="M260 30V55M260 75V92M260 116V130M260 150V182" stroke="#2f80ed" stroke-width="3"/><path d="M260 55L274 73" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="55" r="3" fill="#2f80ed"/><text x="282" y="68" fill="var(--ink)">busbar disconnector</text><rect x="250" y="92" width="20" height="24" fill="#2f80ed"/><text x="282" y="109" fill="var(--ink)">circuit breaker</text><path d="M260 130L274 148" stroke="#2f80ed" stroke-width="3"/><circle cx="260" cy="130" r="3" fill="#2f80ed"/><text x="282" y="144" fill="var(--ink)">line disconnector</text><path d="M260 165H220V172M212 172H228M215 176H225M218 180H222" stroke="var(--mut)" stroke-width="2" fill="none"/><path d="M232 165L224 157" stroke="var(--mut)" stroke-width="2"/><text x="120" y="170" fill="var(--mut)">earthing switch</text><text x="282" y="180" fill="var(--ink)">to the line</text></g></svg><figcaption>A line bay in a substation. In the network model, for simplicity, each line has only its circuit breaker.</figcaption></figure>
+
+   <h3 id="t-man">17. Switching order</h3>
+   <p>Because a disconnector cannot interrupt current, the order of operations matters:</p>
+   <ul>
+    <li><b>De-energising:</b> first open the <b>circuit breaker</b>, then the line and busbar disconnectors. Verify the absence of voltage and only then close the earthing switch.</li>
+    <li><b>Energising:</b> in reverse order. Open the earthing switch, close the disconnectors and, last, the <b>circuit breaker</b>.</li>
+    <li>Devices are linked by mechanical and electrical <b>interlocks</b>, which prevent wrong operations.</li>
+    <li>In radial networks, you de-energise from the loads towards the source and re-energise from the source towards the loads. The “De-energise everything” button in the network model does the same.</li>
+   </ul>
+   <p>On the diagram, device states are shown by symbols: in ScadABC, a <b>filled square</b> means a closed breaker, and an <b>empty square</b> with a diagonal line means open. Every network operator has its own colour conventions. Here I used red for 110 kV, blue for 20 kV, orange for 0.4 kV and grey for de-energised sections.</p>
+
+   <h3 id="t-prot">18. Relay protection</h3>
+   <p>Protection detects faults by itself and commands breakers to open within fractions of a second, without waiting for the operator. The most common types (with their ANSI codes):</p>
+   <table class="tbl"><thead><tr><th>Protection</th><th>What it detects</th></tr></thead><tbody>
+    <tr><td><b>Overcurrent</b> (50/51)</td><td>Too much current. The instantaneous stage (50) acts immediately on a short circuit; the time-delayed stage (51) allows short overloads.</td></tr>
+    <tr><td><b>Distance</b> (21)</td><td>Used on lines of 110 kV and above: it calculates the impedance “seen” and estimates the distance to the fault.</td></tr>
+    <tr><td><b>Differential</b> (87)</td><td>Compares the current entering and leaving a piece of equipment (for example a transformer). Any difference means an internal fault.</td></tr>
+    <tr><td><b>Buchholz (gas)</b></td><td>Gas produced in the transformer oil by an internal fault.</td></tr>
+    <tr><td><b>Under- and overvoltage</b> (27/59)</td><td>Voltage outside its limits. PV inverters have it too.</td></tr>
+    <tr><td><b>Auto-reclose</b> (79)</td><td>On overhead lines, many faults are transient (a branch, a flashover). Auto-reclose closes the breaker again after a short time; if the fault persists, protection trips for good.</td></tr>
+   </tbody></table>
+   <p><b>Selectivity</b> means that on a fault only the breaker closest to it trips, so that as small a part of the network as possible loses supply. It is achieved with different current and time settings.</p>
+   <div class="ex"><b>Protection in ScadABC</b>Lines: instantly above 130 % of the current rating and after 20 min between 100 and 130 %. Transformers: after 30 min above 120 %. PV and power plants: disconnection after 10 min above 110 % of nominal voltage. The values are chosen so that the effect is visible in the simulation; they are not real settings.</div>
+
+   <h3 id="t-al">19. Alarms and events</h3>
+   <p>Any limit violation or change of state generates an <b>alarm</b> or an <b>event</b>, with an exact timestamp. In real control rooms:</p>
+   <ul>
+    <li>alarms have <b>priorities</b> (urgent, warnings, information) and different colours;</li>
+    <li>the operator must <b>acknowledge</b> them, to make clear they have been seen;</li>
+    <li>the event log, with millisecond precision, makes it possible to reconstruct the exact order of what happened during a fault.</li>
+   </ul>
+   <p>In ScadABC, red alarms are urgent and yellow ones are warnings. The event log keeps the alarms, switching operations and protection actions.</p>
+
+   <h3 id="t-op">20. What the operator does during a fault</h3>
+   <ol>
+    <li><b>Sees the alarm</b> and which breaker has tripped.</li>
+    <li><b>Identifies the faulted zone</b>, from the protection that operated and from the event log.</li>
+    <li><b>Isolates the fault</b>, by opening the devices around it.</li>
+    <li><b>Restores supply to the other customers</b>, if the network allows supply by another route.</li>
+    <li><b>Sends the field crew</b> to repair it.</li>
+    <li>After the repair, <b>re-energises the network</b> in the correct order and checks the values.</li>
+   </ol>
+   <p>You can practise exactly this sequence with the “Faults…” button in the network model or in the editor.</p>
+
+   <h3 id="t-gl">21. Glossary</h3>
+   <div class="gl">
+    <div><b>Busbar</b>The conductor in a substation to which all feeders of the same voltage level are connected.</div>
+    <div><b>Bay</b>The set of devices (disconnectors, breaker, CT, VT) for one circuit in a substation.</div>
+    <div><b>Control centre</b>The place from which the network is supervised and operated.</div>
+    <div><b>OHL</b>Overhead line.</div>
+    <div><b>Distribution transformer</b>Where 20 kV becomes 0.4 kV for consumers (secondary substation).</div>
+    <div><b>Feeder</b>A line leaving a busbar towards the loads.</div>
+    <div><b>Tap</b>An adjustment point on the transformer winding.</div>
+    <div><b>Radial network</b>A network in which every point has only one path to the source.</div>
+    <div><b>RTU</b>Remote terminal unit: the “eyes and hands” of SCADA in a substation.</div>
+    <div><b>Selectivity</b>Only the protection closest to the fault trips.</div>
+    <div><b>u<sub>k</sub></b>The short-circuit voltage of a transformer, in %.</div>
+    <div><b>Bus coupler</b>The bay that connects bus 1 with bus 2.</div>
+    <div><b>Bus section coupler</b>The bay that connects two sections of the same busbar.</div>
+    <div><b>Busbar protection</b>Busbar differential protection (87B): trips everything connected to the faulted busbar.</div>
+    <div><b>Breaker failure</b>Breaker failure protection (50BF): if a breaker does not open, it trips all the others on the busbar.</div>
+    <div><b>Auxiliary supplies</b>The substation's own consumption, AC and DC (battery).</div>
+    <div><b>Peak load</b>The time of day with the highest consumption, usually the evening.</div>
+   </div>
+  </div>
+ </div>
+</main>
+
+<div id="imgdlg" class="dlg" hidden>
+ <div class="box imgbox" role="dialog" aria-modal="true" aria-labelledby="imgt">
+  <h2 id="imgt">Your network as an image</h2>
+  <p class="psum" id="imghelp">On a phone: press and hold the image and choose “Save image”. On a computer: right-click the image → “Save image as…”.</p>
+  <img id="imgout" alt="Diagram of the network you built, with the power balance and measured values">
+  <div class="acts"><button id="imgdl" class="runb go" hidden>Download PNG</button><button id="imgcl">Close</button></div>
+  <p id="imgmsg" class="psum" role="status"></p>
+ </div>
+</div>
+<div id="edlg" class="dlg" hidden>
+ <div class="box" role="dialog" aria-modal="true" aria-labelledby="edlgt">
+  <h2 id="edlgt">Which faults should occur in your network?</h2>
+  <div id="efopts"></div>
+  <label class="pr"><span>Repair time</span><output id="eo-rep"></output><input type="range" id="e-rep" min="10" max="240" step="10" value="60"></label>
+  <div class="acts"><button id="edok" style="background:var(--bad);color:#fff;border-color:var(--bad)">OK</button><button id="edno">Cancel</button></div>
+ </div>
+</div>
+
+<style>
+#v-ab .ab{max-width:820px}
+#v-ab h2{font-size:clamp(28px,4.5vw,40px);margin:24px 0 10px}
+#v-ab h3{font:700 22px "Barlow Condensed",sans-serif;margin:22px 0 8px}
+#v-ab p,#v-ab li{font-size:16.5px}
+.fb{background:var(--pan);border-radius:16px;padding:16px 18px;display:grid;gap:12px}
+.fb label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.fb textarea{font:inherit;font-size:16px;min-height:84px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.stars{display:flex;gap:6px;flex-wrap:wrap}.stars button{min-width:48px;font-size:18px}.stars button.on{background:var(--warn);border-color:var(--warn);color:#1c1500}
+#fbmsg{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14.5px;margin:0}
+#fbok{color:#0f8a7e;font-weight:700;min-height:1.4em;margin:0}
+</style>
+<main id="v-ab" hidden>
+ <div class="wrap"><div class="ab">
+  <h2>About ScadABC</h2>
+  <p>ScadABC is an educational, non-profit website, made so that you can learn in plain terms how a power network is supervised and operated: from the power plant and the substation all the way to the socket at home. It is meant for school pupils, power engineering students and anyone curious about how a control room works.</p>
+  <h3>Author</h3>
+  <p><b>Ludu Traian-Theodor</b>, student at the Faculty of Power Engineering (Facultatea de Energetică), Romania.<br>E-mail: <a href="mailto:traianludu@gmail.com" style="color:var(--mv);font-weight:700">traianludu@gmail.com</a></p>
+  <h3>How it was made</h3>
+  <p>I built the site with the help of artificial intelligence (AI), so it may contain mistakes. The data has not been verified and is for demonstration only. Still, I tried to keep the nominal values used in the European Union as the baseline: the nominal voltages (110 kV, 20 kV, 0.4 kV / 230 V), the ±10 % voltage limits of EN 50160, typical power factors, standard transformer ratings and other common quantities.</p>
+  <p>The site also exists in Romanian: use the RO button at the top.</p>
+  <h3>What the models simplify</h3>
+  <ul>
+   <li>The load flow is approximate (voltage drop ΔU ≈ (P·R + Q·X)/U), not a full Newton-Raphson calculation.</li>
+   <li>The editor only calculates radial networks with a single source. Loops are treated as open.</li>
+   <li>Protection acts on simple rules, with settings chosen to make the effect visible, not real settings.</li>
+   <li>The substation in “Substation model” is my own invention. The names of the lines and loads are generic.</li>
+   <li>Load and generation follow typical daily profiles, with small random variations.</li>
+  </ul>
+  <h3>Tell me what you think</h3>
+  <p>The site does not send or store anything. Fill in the form below, press “Copy message” and send it to me by e-mail at <b>traianludu@gmail.com</b> or wherever we usually talk.</p>
+  <div class="fb">
+   <div><b style="font-size:15px">How useful did you find it?</b><div class="stars" id="fbst"><button data-s="1" aria-label="1 out of 5">1</button><button data-s="2" aria-label="2 out of 5">2</button><button data-s="3" aria-label="3 out of 5">3</button><button data-s="4" aria-label="4 out of 5">4</button><button data-s="5" aria-label="5 out of 5">5</button></div></div>
+   <label>What did you like?<textarea id="fb1"></textarea></label>
+   <label>What would you change, or what didn't you understand?<textarea id="fb2"></textarea></label>
+   <div class="acts"><button id="fbcopy" class="runb go">Copy message</button></div>
+   <p id="fbok" role="status"></p>
+   <pre id="fbmsg" hidden></pre>
+  </div>
+ </div></div>
+</main>
+<footer class="wrap"><p>ScadABC · made by Ludu Traian-Theodor · a simplified educational model, built with the help of AI. The data is for demonstration only. <a href="#despre">About the site, its limits and your feedback →</a></p></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const f=(x,d=1)=>Number(x).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const hhmm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(Math.floor(m%60))};
+
+const PARAMS=[
+ ['Grid and substation','u110','110 kV grid voltage','kV',99,121,0.5,1],
+ ['Grid and substation','tap','T1 tap (1.25 % / step)','',-8,8,1,0],
+ ['20 kV line','len','Line length','km',1,40,0.5,1],
+ ['20 kV line','r','Resistance per km','Ω/km',0.1,1.2,0.01,2],
+ ['20 kV line','x','Reactance per km','Ω/km',0.2,0.5,0.01,2],
+ ['20 kV line','other','Other loads on the line (peak)','MW',0,8,0.1,1],
+ ['20 kV line','imax','Current rating','A',50,400,5,0],
+ ['Distribution transformer','sn','T2 rated power','kVA',160,1000,10,0],
+ ['Distribution transformer','ptap','T2 tap (2.5 % / step)','',-2,2,1,0],
+ ['Distribution transformer','cos','Load power factor','',0.8,1,0.01,2],
+ ['Block and PV','block','Block peak power','kW',20,500,5,0],
+ ['Block and PV','lb','Cable substation – block','m',50,1000,10,0],
+ ['Block and PV','pv','Installed PV power','kWp',0,600,5,0],
+ ['Block and PV','cloud','Cloud cover','',0,1,0.05,2],
+ ['Houses','houses','Number of houses','',0,120,1,0],
+ ['Houses','house','Peak power per house','kW',0.5,6,0.1,1],
+ ['Houses','lh','Length of the LV network for houses','m',50,1500,10,0],
+];
+const DEF={u110:110,tap:0,len:12,r:0.42,x:0.38,other:3,imax:210,sn:630,ptap:1,cos:0.93,block:180,lb:300,pv:150,cloud:0.2,houses:40,house:2.2,lh:600};
+const PRE=[
+ ['Ordinary day',{}],
+ ['Heavy winter evening',{block:330,houses:75,house:3.6,other:5.5,cos:0.9,pv:60}],
+ ['Summer with lots of PV',{pv:520,cloud:0.05,block:110,houses:30}],
+ ['Long, weak line',{len:32,r:0.85,x:0.42,other:4}],
+];
+let P={...DEF};
+try{Object.assign(P,JSON.parse(localStorage.getItem('miniscada-p')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('miniscada-p',JSON.stringify(P))}catch(e){}};
+
+const CB={Q1:1,Q2:1,Q3:1,Q4:1,Q5:1,Q6:1};
+const CBPOS={Q1:[180,70,'hv'],Q2:[180,170,'mvs'],Q3:[180,340,'line'],Q4:[100,438,'pt'],Q5:[270,438,'pt'],Q6:[60,460,'blk']};
+const FT=[
+ {id:'src',n:'Loss of the 110 kV grid',d:'The whole network loses supply until the source returns. Nothing trips.',q:null},
+ {id:'low',n:'Low voltage in the 110 kV grid',d:'The grid voltage drops by 8 %. The network keeps running, but low-voltage alarms may appear.',q:null},
+ {id:'lea',n:'Short circuit on the 20 kV OHL',d:'Overcurrent protection trips Q2. The line, the distribution transformer and the loads lose supply.',q:'Q2'},
+ {id:'t2',n:'Internal fault in transformer T2',d:'Gas (Buchholz) protection trips Q3. The block and the houses lose supply.',q:'Q3'},
+ {id:'cb',n:'Damaged cable to the block',d:'Short circuit on the 0.4 kV cable. Q4 trips, the block and the PV lose supply.',q:'Q4'},
+ {id:'hs',n:'Tree fallen on the houses network',d:'Short circuit on the 0.4 kV overhead network. Q5 trips.',q:'Q5'},
+ {id:'pv',n:'PV inverter fault',d:'The inverter stops and Q6 trips. The block takes all its power from the network.',q:'Q6'},
+];
+const CBNAME={Q1:'Q1 (110 kV)',Q2:'Q2 (20 kV OHL feeder)',Q3:'Q3 (transformer incomer)',Q4:'Q4 (block)',Q5:'Q5 (houses)',Q6:'Q6 (PV)'};
+let t=0,speed=10,run=false,started=false,F={},rep=60,last={},hist=[],logs=[],tm={tr:0,ov:0,ol:0};
+const nz={b:1,h:1,o:1,c:.3};
+
+const g=(h,m,s)=>{let d=Math.abs(h-m);d=Math.min(d,24-d);return Math.exp(-(d*d)/(2*s*s))};
+const fRes=h=>0.28+0.3*g(h,7.5,1.2)+0.72*g(h,20.3,2)+0.12*g(h,13,2.5);
+const fCom=h=>0.35+0.65*g(h,12.5,3.5);
+const sun=h=>h>7&&h<18?Math.sin(Math.PI*(h-7)/11)**1.3:0;
+
+function calc(){
+ const h=(t/60)%24,tg=Math.tan(Math.acos(P.cos));
+ const e1=!!CB.Q1&&!F.src,eL=e1&&!!CB.Q2,ePT=eL&&!!CB.Q3,eB=ePT&&!!CB.Q4,eH=ePT&&!!CB.Q5,ePV=eB&&!!CB.Q6;
+ const Pb=eB?P.block*fRes(h)*nz.b:0;
+ const Ph=eH?P.houses*P.house*fRes((h+0.4)%24)*0.8*nz.h:0;
+ const Ppv=ePV?P.pv*sun(h)*(1-P.cloud*nz.c):0;
+ const Qb=Pb*tg,Qh=Ph*tg,Pbn=Pb-Ppv,Plv=Pbn+Ph,Qlv=Qb+Qh;
+ const Po=eL?P.other*fCom(h)*nz.o:0,Qo=Po*tg;
+ const P20=Po+Plv/1000,Q20=Qo+Qlv/1000,R=P.r*P.len,X=P.x*P.len;
+ const u20s=e1?20.5*(P.u110*(F.low?0.92:1)/110)*(1+P.tap*0.0125):0;
+ const u20p=eL?u20s-(P20*R+Q20*X)/u20s:0;
+ const sn=P.sn/1000,Rt=0.01*0.16/sn,Xt=0.045*0.16/sn;
+ const u04=ePT?u20p/20*400*(1+P.ptap*0.025)-(Plv*Rt+Qlv*Xt)/0.4:0;
+ const Rb=0.21*P.lb/1000,Xb=0.08*P.lb/1000,Rh=0.32*P.lh/2000,Xh=0.3*P.lh/2000;
+ const ub=eB?u04-(Pbn*Rb+Qb*Xb)/(u04/1000):0;
+ const uh=eH?u04-(Ph*Rh+Qh*Xh)/(u04/1000):0;
+ const Il=eL?Math.hypot(P20,Q20)*1000/(Math.sqrt(3)*u20s):0;
+ const ld=ePT?Math.hypot(Plv,Qlv)/P.sn*100:0;
+ const loss=3*Il*Il*R/1000;
+ return {h,e1,eL,ePT,eB,eH,ePV,Pb,Ph,Ppv,Pbn,Plv,Po,P20,u20s,u20p,u04,ub,uh,Il,ld,loss};
+}
+
+function addLog(msg){logs.unshift([t,msg]);if(logs.length>60)logs.pop();renderLog()}
+function trip(q,msg){if(CB[q]){CB[q]=0;addLog(msg)}}
+
+function alarmsOf(s){
+ const a=[];
+ const chk=(on,u,lo,hi,name)=>{if(!on)return;if(u<lo)a.push(['b','Low voltage at '+name+': '+f(u,0)+' V']);else if(u>hi)a.push(['b','Overvoltage at '+name+': '+f(u,0)+' V'])};
+ chk(s.eB,s.ub,360,440,'block');chk(s.eH,s.uh,360,440,'houses');
+ if(s.eL&&(s.u20p<18||s.u20p>22))a.push(['b','Voltage out of limits at the distribution transformer: '+f(s.u20p,2)+' kV']);
+ if(s.eL&&s.Il>P.imax)a.push(['b','20 kV line overloaded: '+f(s.Il,0)+' A']);
+ else if(s.eL&&s.Il>0.9*P.imax)a.push(['w','20 kV line close to its limit: '+f(s.Il,0)+' A']);
+ if(s.ld>100)a.push(['b','Transformer T2 overloaded: '+f(s.ld,0)+' %']);
+ else if(s.ld>90)a.push(['w','T2 loaded at '+f(s.ld,0)+' %']);
+ if(s.eB&&s.ub>430&&s.ub<=440)a.push(['w','High voltage at the block: '+f(s.ub,0)+' V']);
+ for(const q in CB)if(!CB[q])a.push(['w',CBNAME[q]+' open']);
+ return a;
+}
+
+function step(dt){
+ t+=dt;
+ const sc=Math.sqrt(dt/5);
+ for(const k of ['b','h','o'])nz[k]=Math.min(1.15,Math.max(0.85,nz[k]+(Math.random()-0.5)*0.05*sc));
+ nz.c=Math.min(1,Math.max(0,nz.c+(Math.random()-0.5)*0.15*sc));
+ for(const id in F){F[id]-=dt;if(F[id]<=0)resolve(id,true)}
+ for(const x of FT)if(F[x.id]&&x.q&&CB[x.q])trip(x.q,'Closing onto a fault: '+x.q+' trips again ('+x.n+').');
+ let s=calc();
+ if(s.eL&&s.Il>P.imax*1.3){trip('Q2','Overcurrent protection tripped Q2 ('+f(s.Il,0)+' A).');s=calc()}
+ tm.ol=s.eL&&s.Il>P.imax?tm.ol+dt:0;
+ if(tm.ol>20){trip('Q2','Sustained overload on the 20 kV line ('+f(s.Il,0)+' A, above '+P.imax+' A for 20 min): protection tripped Q2.');tm.ol=0;s=calc()}
+ tm.tr=s.ld>120?tm.tr+dt:0;
+ if(tm.tr>30){trip('Q3','Sustained overload on T2: protection tripped Q3.');tm.tr=0;s=calc()}
+ tm.ov=s.ePV&&s.ub>440?tm.ov+dt:0;
+ if(tm.ov>10){trip('Q6','The PV inverters disconnected because of overvoltage.');tm.ov=0;s=calc()}
+ const now={};
+ for(const [lv,m] of alarmsOf(s)){const k=m.split(':')[0];now[k]=1;if(!last[k]&&lv==='b')addLog('Alarm: '+m)}
+ for(const k in last)if(!now[k]&&!k.endsWith(' open')&&!k.startsWith('Fault')&&last[k]===2)addLog('Cleared: '+k);
+ for(const [lv,m] of alarmsOf(s)){const k=m.split(':')[0];now[k]=lv==='b'?2:1}
+ last=now;
+ if(hist.length&&t-hist[hist.length-1].t<2)return s;
+ hist.push({t,ub:s.eB?s.ub:null,uh:s.eH?s.uh:null,il:s.Il,pc:s.Pb+s.Ph,pv:s.Ppv,pn:s.Plv});
+ while(hist.length&&hist[0].t<t-1440)hist.shift();
+ return s;
+}
+
+/* SVG static parts */
+const NS='http://www.w3.org/2000/svg';
+const wins=[];for(let r=0;r<5;r++)for(let c=0;c<4;c++)wins.push(`<rect class="win" x="${68+c*17.5}" y="${478+r*14.5}" width="11" height="9" rx="1"/>`);
+$('#wins').innerHTML=wins.join('');
+$('#houses').innerHTML=[230,280,330].map(x=>`<polygon points="${x-16},492 ${x},478 ${x+16},492" fill="#e5484d"/><rect x="${x-12}" y="492" width="24" height="20" fill="light-dark(#d8dee0,#2b3b3e)"/><rect class="hw" x="${x-4}" y="497" width="8" height="8"/>`).join('');
+$('#cbs').innerHTML=Object.entries(CBPOS).map(([q,[x,y,s]])=>`<g class="cb" data-cb="${q}" data-s="${s}" tabindex="0" role="button" aria-label="Circuit breaker ${q}" transform="translate(${x},${y})"><rect x="-22" y="-22" width="44" height="44" fill="transparent"/><rect class="k" x="-9" y="-9" width="18" height="18" rx="2"/><line x1="-9" y1="9" x2="9" y2="-9"/><text x="${q==='Q6'?-3:14}" y="${q==='Q6'?-14:4}" ${q==='Q6'?'text-anchor="middle"':''}>${q}</text></g>`).join('');
+const LV={hv:'hv',mvs:'mv',line:'mv',ptm:'mv',pt:'lv',blk:'lv',hs:'lv',pv:'pv'};
+
+let S=null;
+function on(s,k){return {hv:true,mvs:s.e1,line:s.eL,ptm:s.ePT,pt:s.ePT,blk:s.eB,hs:s.eH,pv:s.ePV}[k]}
+function setVal(id,txt,cls){const e=$(id);e.textContent=txt;e.setAttribute('class','val'+(cls?' '+cls:''))}
+const uc=(u,ok)=>!ok?'':(u<360||u>440?'bad':(u>430?'warn':''));
+
+function render(){
+ const s=S;
+ $('#time').textContent='Day '+(Math.floor(t/1440)+1)+' · '+hhmm(t);
+ $('#sky').className=s.h>7&&s.h<18?'':'night';
+ document.querySelectorAll('[data-s]').forEach(el=>{
+  const st=el.dataset.s,lv=el.classList.contains('cb')?LV[st]:(el.dataset.l||LV[st]);
+  el.style.setProperty('--c',on(s,st)?`var(--${lv})`:'var(--dead)');
+ });
+ document.querySelectorAll('#sv .cb').forEach(el=>el.classList.toggle('open',!CB[el.dataset.cb]));
+ const fl=(id,show,rev)=>{const e=$(id);e.classList.toggle('off',!show);e.classList.toggle('rev',!!rev)};
+ fl('#fl-line',s.eL&&Math.abs(s.P20)>0.01,s.P20<0);fl('#fl-oth',s.eL&&s.Po>0.01);
+ fl('#fl-blk',s.eB&&Math.abs(s.Pbn)>1,s.Pbn<0);fl('#fl-pv',s.ePV&&s.Ppv>1);fl('#fl-hs',s.eH&&s.Ph>1);
+ setVal('#v-u110',f(P.u110*(F.low?0.92:1),1)+' kV');
+ setVal('#v-u20s',s.e1?f(s.u20s,2)+' kV':'0 kV');
+ setVal('#v-line',f(P.len,1)+' km');
+ setVal('#v-il',f(s.Il,0)+' A',s.Il>P.imax?'bad':(s.Il>0.9*P.imax?'warn':''));
+ setVal('#v-po',f(s.Po,1)+' MW');
+ setVal('#v-u20p',s.eL?f(s.u20p,2)+' kV':'0 kV',s.eL&&(s.u20p<18||s.u20p>22)?'bad':'');
+ setVal('#v-ld',f(s.ld,0)+' %',s.ld>100?'bad':(s.ld>90?'warn':''));
+ setVal('#v-u04',f(s.u04,0)+' V',uc(s.u04,s.ePT));
+ setVal('#v-ub',f(s.ub,0)+' V',uc(s.ub,s.eB));setVal('#v-ubn',f(s.ub/Math.sqrt(3),0)+' V*',uc(s.ub,s.eB));
+ setVal('#v-uh',f(s.uh,0)+' / '+f(s.uh/Math.sqrt(3),0)+' V*',uc(s.uh,s.eH));
+ setVal('#v-ppv',f(s.Ppv,0)+' kW');
+ $('#v-pb').textContent=(s.Pbn<0?'−':'')+f(Math.abs(s.Pbn),0)+' kW';
+ $('#v-ph').textContent=f(s.Ph,0)+' kW · '+P.houses+' houses';
+ const night=!(s.h>8&&s.h<16.5),lvl=fRes(s.h);
+ document.querySelectorAll('#sv .win').forEach((w,i)=>w.style.fill=s.eB&&night&&((i*37)%100)/100<lvl*0.85?'#ffd23f':'light-dark(#9fb3bb,#3d5257)');
+ document.querySelectorAll('#sv .hw').forEach((w,i)=>w.style.fill=s.eH&&night&&((i*53)%100)/100<lvl?'#ffd23f':'light-dark(#9fb3bb,#3d5257)');
+ const K=[
+  ['Block voltage',s.eB?f(s.ub,0)+' V<small> / '+f(s.ub/Math.sqrt(3),0)+' V*</small>':'no supply',!s.eB?'warn':uc(s.ub,1)],
+  ['Houses voltage',s.eH?f(s.uh,0)+' V<small> / '+f(s.uh/Math.sqrt(3),0)+' V*</small>':'no supply',!s.eH?'warn':uc(s.uh,1)],
+  ['20 kV line current',f(s.Il,0)+' A',s.Il>P.imax?'bad':(s.Il>0.9*P.imax?'warn':'')],
+  ['T2 loading',f(s.ld,0)+' %',s.ld>100?'bad':(s.ld>90?'warn':'')],
+  ['PV output',f(s.Ppv,0)+' kW',''],
+  ['Line losses',f(s.loss,1)+' kW',''],
+ ];
+ $('#kpis').innerHTML=K.map(([l,v,c])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+ document.querySelectorAll('[data-fr]').forEach(e=>e.textContent=Math.max(1,Math.ceil(F[e.dataset.fr]||0)));
+ const A=alarmsOf(s);
+ $('#alist').innerHTML=A.length?A.map(([lv,m])=>`<li class="${lv==='b'?'':'w'}">${m}</li>`).join(''):'<li class="ok">Everything within normal limits.</li>';
+ drawAll();
+}
+
+function renderLog(){$('#log').innerHTML=logs.length?logs.map(([tt,m])=>`<li><time>${'D'+(Math.floor(tt/1440)+1)+' '+hhmm(tt)}</time>${m}</li>`).join(''):'<li>No events yet.</li>'}
+
+/* charts */
+function chart(id,series,lo,hi,lims){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ if(!w)return;
+ c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+ const ink=getComputedStyle(document.body).color;
+ const L=40,Rr=6,T=8,B=22,W=w-L-Rr,H=h-T-B,t0=t-1440;
+ const X=v=>L+(v-t0)/1440*W,Y=v=>T+H-(v-lo)/(hi-lo)*H;
+ x.font='12px Barlow,sans-serif';x.fillStyle=ink;x.strokeStyle=ink;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=Y(v);x.globalAlpha=.12;x.beginPath();x.moveTo(L,yy);x.lineTo(L+W,yy);x.stroke();x.globalAlpha=.7;x.textAlign='right';x.fillText(f(v,0),L-5,yy+4)}
+ x.textAlign='center';
+ for(let m=Math.ceil(t0/360)*360;m<=t;m+=360){x.globalAlpha=.7;x.fillText(hhmm(m),Math.min(Math.max(X(m),L+14),L+W-14),h-5)}
+ x.globalAlpha=1;
+ for(const v of lims||[]){x.strokeStyle='#e5484d';x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(L,Y(v));x.lineTo(L+W,Y(v));x.stroke()}
+ x.setLineDash([]);x.lineWidth=2.2;
+ for(const [k,col] of series){x.strokeStyle=col;x.beginPath();let pen=false;
+  for(const p of hist){const v=p[k];if(v==null){pen=false;continue}const yy=Y(Math.min(hi,Math.max(lo,v)));if(pen)x.lineTo(X(p.t),yy);else{x.moveTo(X(p.t),yy);pen=true}}
+  x.stroke()}
+}
+function nice(v){const p=10**Math.floor(Math.log10(v||1)),n=v/p;return (n<=2?2:n<=5?5:10)*p}
+function drawAll(){
+ chart('#c-u',[['ub','#f2994a'],['uh','#9b51e0']],320,480,[360,440]);
+ const mi=Math.max(P.imax*1.15,...hist.map(p=>p.il));chart('#c-i',[['il','#2f80ed']],0,nice(mi),[P.imax]);
+ const mp=Math.max(50,...hist.map(p=>Math.max(p.pc,p.pv))),mn=Math.min(0,...hist.map(p=>p.pn));
+ chart('#c-p',[['pc','#e5484d'],['pv','#14b8a6'],['pn','#2f80ed']],mn<0?-nice(-mn):0,nice(mp),[]);
+}
+const ro=new ResizeObserver(()=>S&&drawAll());document.querySelectorAll('#v-demo canvas').forEach(c=>ro.observe(c));
+
+/* params UI */
+const groups=[...new Set(PARAMS.map(p=>p[0]))];
+$('#groups').innerHTML=groups.map(gname=>`<fieldset><legend>${gname}</legend>${PARAMS.filter(p=>p[0]===gname).map(([,id,l,u,mn,mx,st])=>`<label class="pr"><span>${l}</span><output id="o-${id}"></output><input type="range" id="p-${id}" min="${mn}" max="${mx}" step="${st}"></label>`).join('')}</fieldset>`).join('');
+function syncInputs(){for(const [,id,,u,,,,d] of PARAMS){$('#p-'+id).value=P[id];$('#o-'+id).textContent=f(P[id],d)+(u?' '+u:'')}}
+for(const [,id,,u,,,,d] of PARAMS){$('#p-'+id).addEventListener('input',e=>{P[id]=+e.target.value;$('#o-'+id).textContent=f(P[id],d)+(u?' '+u:'');save();S=calc();render()})}
+$('#presets').innerHTML=PRE.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [n,o]=PRE[b.dataset.i];P={...DEF,...o};save();syncInputs();addLog('Scenario loaded: '+n);S=calc();render()});
+
+/* controls */
+function toggle(q){
+ CB[q]=CB[q]?0:1;addLog('Switching: '+CBNAME[q]+(CB[q]?' closed':' opened'));
+ onFault(q);
+ S=calc();render();
+}
+$('#cbs').addEventListener('click',e=>{const g=e.target.closest('.cb');if(g)toggle(g.dataset.cb)});
+$('#cbs').addEventListener('keydown',e=>{const g=e.target.closest('.cb');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(g.dataset.cb)}});
+function onFault(q){const x=FT.find(x=>x.q===q&&F[x.id]);if(x&&CB[q])trip(q,'Closing onto a fault: '+q+' trips immediately ('+x.n+').')}
+function renderFaults(){
+ const act=FT.filter(x=>F[x.id]);
+ $('#fbox').hidden=!act.length;
+ $('#flist').innerHTML=act.map(x=>`<li><span>${x.n}<small>repaired automatically in ~<b data-fr="${x.id}">${Math.ceil(F[x.id])}</b> simulated min</small></span><button data-r="${x.id}">Clear</button></li>`).join('');
+}
+function resolve(id,auto){
+ const x=FT.find(x=>x.id===id);if(!x||!F[id])return;delete F[id];
+ addLog((auto?'The crew repaired: ':'Fault cleared manually: ')+x.n+'.');
+ if(x.q&&!CB[x.q]){CB[x.q]=1;addLog(CBNAME[x.q]+' reclosed after the repair.')}
+ if(id==='src')addLog('The 110 kV grid voltage is back.');
+ if(id==='low')addLog('The 110 kV grid voltage is back to normal.');
+ renderFaults();
+}
+function openDlg(){
+ $('#fopts').innerHTML=FT.map(x=>`<label class="fc"><input type="checkbox" value="${x.id}" ${F[x.id]?'checked disabled':''}><b>${x.n}${F[x.id]?' (already active)':''}</b><small>${x.d}</small></label>`).join('');
+ $('#p-rep').value=rep;$('#o-rep').textContent=rep+' simulated min';
+ $('#dlg').hidden=false;$('#fopts input:not(:disabled)')?.focus();
+}
+const closeDlg=()=>{$('#dlg').hidden=true;$('#fault').focus()};
+$('#fault').addEventListener('click',openDlg);
+$('#dno').addEventListener('click',closeDlg);
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
+$('#p-rep').addEventListener('input',e=>{rep=+e.target.value;$('#o-rep').textContent=rep+' simulated min'});
+$('#dok').addEventListener('click',()=>{
+ const ids=[...document.querySelectorAll('#fopts input:checked:not(:disabled)')].map(i=>i.value);
+ for(const id of ids){const x=FT.find(x=>x.id===id);F[id]=rep;addLog('Fault: '+x.n+'.');if(x.q)trip(x.q,'Protection tripped '+CBNAME[x.q]+'.')}
+ closeDlg();renderFaults();S=calc();render();
+});
+$('#flist').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){resolve(b.dataset.r,false);S=calc();render()}});
+$('#fixall').addEventListener('click',()=>{for(const id in F)resolve(id,false);S=calc();render()});
+$('#closeall').addEventListener('click',()=>{for(const q in CB)if(!CB[q]){CB[q]=1;addLog('Switching: '+CBNAME[q]+' closed')}for(const q in CB)onFault(q);S=calc();render()});
+$('#reset').addEventListener('click',()=>{t=0;hist=[];logs=[];F={};renderFaults();last={};tm.tr=0;tm.ov=0;tm.ol=0;for(const q in CB)CB[q]=1;Object.assign(nz,{b:1,h:1,o:1,c:.3});addLog('Simulation restarted from day 1, 00:00.');S=step(0);render()});
+$('#openall').addEventListener('click',()=>{for(const q of ['Q6','Q5','Q4','Q3','Q2','Q1'])if(CB[q]){CB[q]=0;addLog('Switching: '+CBNAME[q]+' opened')}S=calc();render()});
+window.runBtn=(b,r,s)=>{b.textContent=r?'Pause':s?'Resume simulation':'Start simulation';b.classList.toggle('go',!r);b.classList.toggle('pause',r)};
+$('#play').addEventListener('click',e=>{run=!run;if(run)started=true;runBtn(e.currentTarget,run,started)});
+document.querySelectorAll('.sp').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.v;document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('on',x===b))}));
+
+/* start mid-day with history */
+syncInputs();
+t=0;S=step(0);logs=[];addLog('Day 1, 00:00. Press “Start simulation”.');
+S=calc();render();
+setInterval(()=>{if(!run||!document.body.classList.contains('vd'))return;S=step(speed*0.1);render()},100);
+}
+</script>
+<script>if(innerWidth>=700)document.querySelectorAll('details.tutd').forEach(d=>d.open=true);</script>
+<script>
+{let stars=0;const q=s=>document.querySelector(s);
+q('#fbst').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;stars=+b.dataset.s;document.querySelectorAll('#fbst button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=stars))});
+q('#fbcopy').addEventListener('click',async()=>{const m='Feedback on ScadABC\nRating: '+(stars?stars+' out of 5':'—')+'\nWhat I liked: '+(q('#fb1').value.trim()||'—')+'\nWhat I would change: '+(q('#fb2').value.trim()||'—');
+ const pre=q('#fbmsg');pre.textContent=m;try{await navigator.clipboard.writeText(m);q('#fbok').textContent='The message has been copied. Paste it into an e-mail to me at traianludu@gmail.com.';pre.hidden=true}catch(e){q('#fbok').textContent='It could not be copied automatically. Select the text below and copy it.';pre.hidden=false}});}
+</script>
+<script>document.querySelectorAll('.lsw').forEach(a=>a.addEventListener('click',()=>{a.href=a.getAttribute('href').split('#')[0]+location.hash}));</script>
+<script src="editor_en.js"></script>
+<script src="statie_en.js"></script>
+</body>
+</html>
