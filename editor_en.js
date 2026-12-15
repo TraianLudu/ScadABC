@@ -30,22 +30,27 @@ const TYPES={
  shop:{n:'Shop',pre:'Shop ',c:'lv',def:()=>({un:0.4,pk:40,cos:0.92})},
  mall:{n:'Mall',pre:'Mall ',c:'mv',def:()=>({un:20,pk:3000,cos:0.92})},
  factory:{n:'Factory',pre:'Factory ',c:'mv',def:()=>({un:20,pk:5000,cos:0.88})},
+ hosp:{n:'Hospital',pre:'Hospital ',c:'mv',def:()=>({un:20,pk:1500,cos:0.92})},
+ police:{n:'Police station',pre:'Police ',c:'lv',def:()=>({un:0.4,pk:120,cos:0.93})},
+ fire:{n:'Fire station',pre:'Fire station ',c:'lv',def:()=>({un:0.4,pk:80,cos:0.93})},
+ admin:{n:'Administrative building',pre:'Admin building ',c:'lv',def:()=>({un:0.4,pk:300,cos:0.93})},
  dc:{n:'AI data centre',pre:'Data centre ',c:'hv',def:()=>({un:110,pk:30000,cos:0.98})},
+ bess:{n:'Battery storage (BESS)',pre:'BESS ',c:'pv',def:()=>({un:20,pn:2000,cap:4000,mode:'auto'})},
  wind:{n:'Wind farm',pre:'Wind farm ',c:'pv',def:()=>({un:20,pn:15000})},
- chp:{n:'CHP plant',pre:'CHP ',c:'hv',def:()=>({un:110,pn:50000,sp:80})},
- nuc:{n:'Nuclear plant',pre:'NPP ',c:'hv',def:()=>({un:110,pn:77000,sp:100})},
- hydro:{n:'Hydro plant',pre:'Hydro ',c:'mv',def:()=>({un:110,pn:50000,sp:70,peak:1})},
+ chp:{n:'CHP plant',pre:'CHP ',c:'hv',def:()=>({un:110,pn:50000,sp:80,uset:100})},
+ nuc:{n:'Nuclear plant',pre:'NPP ',c:'hv',def:()=>({un:110,pn:77000,sp:100,uset:100})},
+ hydro:{n:'Hydro plant',pre:'Hydro ',c:'mv',def:()=>({un:110,pn:50000,sp:70,peak:1,uset:100})},
 };
-const CAT_NET=['src','bus','tr'],CAT_GEN=['pv','wind','chp','nuc','hydro'],CAT_CONS=['case','bloc','school','univ','office','shop','mall','factory','dc','ind'];
+const CAT_NET=['src','bus','tr'],CAT_GEN=['pv','wind','chp','nuc','hydro','bess'],CAT_CONS=['case','bloc','school','univ','office','shop','mall','factory','dc','hosp','police','fire','admin','ind'];
 /* allowed voltages (first = default) and load profiles */
-const UNS={pv:[0.4,20,110],ind:[20,0.4],school:[0.4,20],univ:[20,0.4],office:[20,0.4],shop:[0.4],mall:[20,0.4],factory:[20,0.4,110],dc:[110,20],wind:[20,110],chp:[110,20],nuc:[110],hydro:[110,20]};
+const UNS={bess:[20,0.4,110],hosp:[20,0.4],police:[0.4,20],fire:[0.4],admin:[0.4,20],pv:[0.4,20,110],ind:[20,0.4],school:[0.4,20],univ:[20,0.4],office:[20,0.4],shop:[0.4],mall:[20,0.4],factory:[20,0.4,110],dc:[110,20],wind:[20,110],chp:[110,20],nuc:[110],hydro:[110,20]};
 const PRANGE=v=>v>=100?[5000,500000,1000]:v>=10?[200,20000,100]:[10,1000,5];
 const DEFP=v=>v>=100?50000:v>=10?3000:100;
 function setUn(n,v){
  n.p.un=v;const key=n.type==='pv'?'kwp':isGen(n)?'pn':(PROF[n.type]||n.type==='ind')?'pk':null;if(!key)return;
  const [mn,mx]=n.type==='nuc'?[50000,1400000]:PRANGE(v);if(!(n.p[key]>=mn&&n.p[key]<=mx))n.p[key]=n.type==='nuc'?77000:Math.min(v>=10&&v<100?10000:mx,Math.max(mn,n.p[key]));
 }
-const PROF={school:h=>0.15+0.85*g(h,11,2.8),univ:h=>0.25+0.75*g(h,13,3.8),office:h=>0.2+0.8*g(h,13,3),shop:h=>0.15+0.85*g(h,14,3.8),mall:h=>0.2+0.8*g(h,17,4.2),factory:h=>fInd(h),dc:h=>0.88+0.08*g(h,15,4)};
+const PROF={hosp:h=>0.62+0.38*g(h,12,4.5),police:h=>0.55+0.3*g(h,13,5)+0.15*g(h,21,2),fire:h=>0.5+0.35*g(h,13,4.5)+0.15*g(h,20,2),admin:h=>0.12+0.88*g(h,11.5,2.6),school:h=>0.15+0.85*g(h,11,2.8),univ:h=>0.25+0.75*g(h,13,3.8),office:h=>0.2+0.8*g(h,13,3),shop:h=>0.15+0.85*g(h,14,3.8),mall:h=>0.2+0.8*g(h,17,4.2),factory:h=>fInd(h),dc:h=>0.88+0.08*g(h,15,4)};
 const volts=n=>n.type==='tr'?n.p.kind.split('/').map(Number):(n.type==='case'||n.type==='bloc')?[0.4]:[n.p.un];
 const common=(a,b)=>{const vb=volts(b);return volts(a).find(v=>vb.includes(v))};
 const hasPV=n=>n.type==='pv'||((n.type==='case'||n.type==='bloc')&&n.p.pv);
@@ -54,14 +59,14 @@ const hasProd=n=>hasPV(n)||isGen(n);
 const isLoad=n=>CAT_CONS.includes(n.type);
 const isCons=n=>isLoad(n)||isGen(n);
 const fmtP=kw=>Math.abs(kw)>=1000?f(kw/1000,Math.abs(kw)>=10000?1:2)+' MW':f(kw,0)+' kW';
-/* catalogue: [cross-section, current rating A, r Ω/km, x Ω/km], approximate typical values, aluminium conductors */
+/* catalogue: [cross-section, current rating A, r Ω/km, x Ω/km, b µS/km], approximate typical values, aluminium conductors */
 const CAT={
- '110LEA':[['150 mm² ACSR',450,0.2,0.41],['185 mm² ACSR',535,0.16,0.4],['240 mm² ACSR',645,0.12,0.39],['300 mm² ACSR',740,0.1,0.38],['2×240 mm² ACSR',1290,0.06,0.3]],
- '110cab':[['240 mm² Al',500,0.125,0.15],['400 mm² Al',650,0.078,0.14],['630 mm² Al',820,0.047,0.13],['1000 mm² Al',1000,0.03,0.12],['2×1000 mm² Al',2000,0.015,0.06]],
- '20LEA':[['35 mm² ACSR',170,0.85,0.4],['50 mm² ACSR',210,0.6,0.39],['70 mm² ACSR',265,0.42,0.38],['95 mm² ACSR',320,0.31,0.37],['120 mm² ACSR',375,0.24,0.36],['185 mm² ACSR',500,0.16,0.35]],
- '20cab':[['70 mm² Al',210,0.44,0.13],['95 mm² Al',250,0.32,0.12],['150 mm² Al',320,0.21,0.11],['185 mm² Al',360,0.16,0.11],['240 mm² Al',415,0.125,0.105],['300 mm² Al',465,0.1,0.1],['2×300 mm² Al',930,0.05,0.05],['3×300 mm² Al',1395,0.033,0.034]],
- '04LEA':[['16 mm² Al ABC',75,1.91,0.1],['25 mm² Al ABC',100,1.2,0.1],['35 mm² Al ABC',125,0.87,0.1],['50 mm² Al ABC',155,0.64,0.1],['70 mm² Al ABC',195,0.44,0.1],['95 mm² Al ABC',240,0.32,0.1]],
- '04cab':[['25 mm² Al',100,1.2,0.09],['50 mm² Al',145,0.64,0.085],['70 mm² Al',180,0.44,0.08],['95 mm² Al',215,0.32,0.08],['150 mm² Al',275,0.21,0.08],['240 mm² Al',365,0.13,0.08],['2×240 mm² Al',730,0.065,0.04],['3×240 mm² Al',1095,0.043,0.027],['4×240 mm² Al',1460,0.033,0.02],['5×240 mm² Al',1825,0.026,0.016],['7×240 mm² Al',2555,0.019,0.011]],
+ '110LEA':[['150 mm² ACSR',450,0.2,0.41,2.7],['185 mm² ACSR',535,0.16,0.4,2.75],['240 mm² ACSR',645,0.12,0.39,2.8],['300 mm² ACSR',740,0.1,0.38,2.85],['2×240 mm² ACSR',1290,0.06,0.3,3.4]],
+ '110cab':[['240 mm² Al',500,0.125,0.15,47],['400 mm² Al',650,0.078,0.14,53],['630 mm² Al',820,0.047,0.13,66],['1000 mm² Al',1000,0.03,0.12,79],['2×1000 mm² Al',2000,0.015,0.06,158]],
+ '20LEA':[['35 mm² ACSR',170,0.85,0.4,2.7],['50 mm² ACSR',210,0.6,0.39,2.75],['70 mm² ACSR',265,0.42,0.38,2.8],['95 mm² ACSR',320,0.31,0.37,2.85],['120 mm² ACSR',375,0.24,0.36,2.9],['185 mm² ACSR',500,0.16,0.35,3.0]],
+ '20cab':[['70 mm² Al',210,0.44,0.13,63],['95 mm² Al',250,0.32,0.12,69],['150 mm² Al',320,0.21,0.11,82],['185 mm² Al',360,0.16,0.11,88],['240 mm² Al',415,0.125,0.105,97],['300 mm² Al',465,0.1,0.1,107],['2×300 mm² Al',930,0.05,0.05,214],['3×300 mm² Al',1395,0.033,0.034,321]],
+ '04LEA':[['16 mm² Al ABC',75,1.91,0.1,0],['25 mm² Al ABC',100,1.2,0.1,0],['35 mm² Al ABC',125,0.87,0.1,0],['50 mm² Al ABC',155,0.64,0.1,0],['70 mm² Al ABC',195,0.44,0.1,0],['95 mm² Al ABC',240,0.32,0.1,0]],
+ '04cab':[['25 mm² Al',100,1.2,0.09,0],['50 mm² Al',145,0.64,0.085,0],['70 mm² Al',180,0.44,0.08,0],['95 mm² Al',215,0.32,0.08,0],['150 mm² Al',275,0.21,0.08,0],['240 mm² Al',365,0.13,0.08,0],['2×240 mm² Al',730,0.065,0.04,0],['3×240 mm² Al',1095,0.043,0.027,0],['4×240 mm² Al',1460,0.033,0.02,0],['5×240 mm² Al',1825,0.026,0.016,0],['7×240 mm² Al',2555,0.019,0.011,0]],
 };
 const CDEF={'110LEA':2,'110cab':2,'20LEA':2,'20cab':2,'04LEA':4,'04cab':4};
 const ckey=(v,k)=>(v>=100?'110':v>=10?'20':'04')+(k==='LEA'?'LEA':'cab');
@@ -69,10 +74,13 @@ const crange=(v,k)=>{const c=CAT[ckey(v,k)];return [c[0][1],c[c.length-1][1]]};
 function fromI(v,k,I){
  const c=CAT[ckey(v,k)];I=Math.min(c[c.length-1][1],Math.max(c[0][1],I));
  let i=0;while(i<c.length-2&&I>c[i+1][1])i++;
- const [,I0,r0,x0]=c[i],[,I1,r1,x1]=c[i+1],t=Math.log(I/I0)/Math.log(I1/I0);
+ const [,I0,r0,x0,b0]=c[i],[,I1,r1,x1,b1]=c[i+1],t=Math.log(I/I0)/Math.log(I1/I0);
  const near=c.reduce((b,e)=>Math.abs(Math.log(e[1]/I))<Math.abs(Math.log(b[1]/I))?e:b);
- return {imax:Math.round(I),r:Math.exp(Math.log(r0)+t*(Math.log(r1)-Math.log(r0))),x:x0+t*(x1-x0),sec:near[0]};
+ return {imax:Math.round(I),r:Math.exp(Math.log(r0)+t*(Math.log(r1)-Math.log(r0))),x:x0+t*(x1-x0),b:Math.max(0,b0+t*(b1-b0)),sec:near[0]};
 }
+const bOf=e=>{const a=N(e.a),b=N(e.b);if(!a||!b)return 0;const v=common(a,b);return v==null?0:fromI(v,e.p.kind,e.p.imax).b};
+function trLoss(n,force){const p=n.p;if(force||p.dpk==null||p.la){const hv=p.kind==='110/20';Object.assign(p,{dpk:+(0.01*p.sn).toFixed(1),dp0:+(0.0015*p.sn).toFixed(2),i0:hv?0.6:1.5,la:1})}}
+const QLIM=n=>{const q=n.p.pn*Math.tan(Math.acos(0.85));return [-0.3*q,q]};
 const EDEF=(v,k)=>{const c=CAT[ckey(v,k)][CDEF[ckey(v,k)]],o=fromI(v,k,c[1]);return {imax:o.imax,r:o.r,x:o.x}};
 function sizeLinks(t){
  if(!t||t.type!=='tr')return;
@@ -93,6 +101,7 @@ function freeName(pre,list){
 }
 function mkNode(type,x,y,p,name){
  const n={id:nid(),type,x,y,name:name||freeName(TYPES[type].pre,net.nodes),p:{...TYPES[type].def(),...(p||{})}};
+ if(type==='tr')trLoss(n);
  net.nodes.push(n);return n;
 }
 let newKind='auto';
@@ -122,7 +131,7 @@ function example(){
 }
 /* aceeași rețea în RO și EN: numele puse automat se traduc la încărcare */
 const NM=[['Sistem 110 kV','Grid 110 kV'],['T1 stație','T1 substation'],['Bara 20 kV stație','Bus 20 kV substation'],['T2 PT','T2 distribution'],['Bara 0,4 kV PT','Bus 0.4 kV'],['Bloc A','Block A'],['Zona comercială','Shopping district']];
-const NPRE=[['Sistem ','Grid '],['Bara ','Bus '],['Cartier ','Estate '],['Bloc ','Block '],['Parc PV ','Solar park '],['Consumator ','Load '],['Școala ','School '],['Birouri ','Offices '],['Magazin ','Shop '],['Fabrica ','Factory '],['Centru de date ','Data centre '],['Parc eolian ','Wind farm '],['CET ','CHP '],['CNE ','NPP '],['CHE ','Hydro ']];
+const NPRE=[['Sistem ','Grid '],['Bara ','Bus '],['Cartier ','Estate '],['Bloc ','Block '],['Parc PV ','Solar park '],['Consumator ','Load '],['Școala ','School '],['Birouri ','Offices '],['Magazin ','Shop '],['Fabrica ','Factory '],['Centru de date ','Data centre '],['Parc eolian ','Wind farm '],['CET ','CHP '],['CNE ','NPP '],['CHE ','Hydro '],['Spital ','Hospital '],['Poliția ','Police '],['Pompieri ','Fire station '],['Administrativ ','Admin building ']];
 function tn(s,to){if(s==='Cartier Viilor')s='Cartier 1';const a=to==='en'?0:1,b=1-a;for(const m of NM)if(s===m[a])return m[b];
  for(const p of NPRE)if(s.startsWith(p[a])&&/^(\d+|[A-Z])$/.test(s.slice(p[a].length)))return p[b]+s.slice(p[a].length);return s}
 try{net=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){net=null}
@@ -131,14 +140,14 @@ if(!net||!Array.isArray(net.nodes)||!Array.isArray(net.edges))example();
 else{for(const e of net.edges){const a=N(e.a),b=N(e.b);if(!a||!b)continue;const v=common(a,b);if(v==null)continue;if(e.p.kind!=='LEA')e.p.kind='cab';
   if(e.p.auto===undefined&&(a.type==='tr'||b.type==='tr')&&e.p.len<=0.2)e.p.auto=1;
   const o=fromI(v,e.p.kind,e.p.imax||EDEF(v,e.p.kind).imax);Object.assign(e.p,{imax:o.imax,r:o.r,x:o.x})}
- for(const n of net.nodes){sizeLinks(n);0}}
+ for(const n of net.nodes){if(TYPES[n.type])n.p={...TYPES[n.type].def(),...n.p};if(n.type==='tr')trLoss(n);sizeLinks(n)}}
 
 /* ---------- undo ---------- */
 const undo=[];let lastSnap=0,lastKey='';
 function snap(key){const now=Date.now();if(key&&key===lastKey&&now-lastSnap<1500){lastSnap=now;return}lastKey=key||'';lastSnap=now;undo.push(JSON.stringify(net));if(undo.length>60)undo.shift()}
 
 /* ---------- simulation ---------- */
-const st={t:0,run:false,started:false,speed:10,cloud:0.2,F:{},rep:60,hist:[],logs:[],tm:{},pvOff:{},R:null,last:{}};
+const st={t:0,run:false,started:false,speed:10,cloud:0.2,F:{},rep:60,hist:[],logs:[],tm:{},pvOff:{},R:null,last:{},soc:{},bp:{}};
 const nz={l:1,c:.3,w:.5};
 
 function load(n,h){
@@ -149,6 +158,7 @@ function load(n,h){
  else if(n.type==='bloc'){pl=p.et*p.ap*p.kw*0.9*fRes(h)*nz.l;if(p.pv&&!off)pv=p.kwp*s}
  else if(n.type==='ind'){pl=p.pk*(p.prof==='ind'?fInd(h):fCom(h))*nz.l}
  else if(PROF[n.type])pl=p.pk*PROF[n.type](h)*nz.l;
+ else if(n.type==='bess'){const b=off||st.F['g:'+n.id]?0:(st.bp[n.id]||0);if(b>0)pv=b;else pl=-b}
  else if(isGen(n)&&!off&&!st.F['g:'+n.id]){
   if(n.type==='wind')pv=p.pn*Math.min(1,Math.max(0,(nz.w-0.12)/0.6))**2.2;
   else if(n.type==='hydro')pv=p.pn*p.sp/100*(p.peak?Math.min(1,0.35+0.65*(fRes(h)-0.28)/0.75):1);
@@ -158,7 +168,8 @@ function load(n,h){
  return {pl,pv,P:pl-pv,Q:q};
 }
 
-function compute(){
+function compute(){const a=sweep(null);return a.root&&a.n[a.root].on?sweep(a):a}
+function sweep(prev){
  const h=(st.t/60)%24,R={n:{},e:{},pe:{},el:{},warn:[],root:null,lossL:0,lossT:0,pc:0,pg:0,imp:0};
  for(const n of net.nodes)R.n[n.id]={on:false,U:0,lvl:volts(n)[0],P:0,Q:0,pl:0,pv:0,fp:0,fq:0,ld:0};
  const srcs=net.nodes.filter(n=>n.type==='src');
@@ -171,11 +182,12 @@ function compute(){
  const order=[root.id],par={},seen=new Set([root.id]);
  for(let i=0;i<order.length;i++){const id=order[i];for(const [o,e] of adj.get(id)){if(e===R.pe[id])continue;if(seen.has(o)){if(R.pe[o]!==e)R.e[e.id]={loop:true};continue}seen.add(o);par[o]=id;R.pe[o]=e;order.push(o)}}
  for(const id of order){const r=R.n[id],L=load(N(id),h);r.on=true;Object.assign(r,L)}
+ const Upv=(id,v)=>{const q=prev&&prev.n[id];return q&&q.on&&q.U>0.05*v?q.U:v};
  for(let i=order.length-1;i>=0;i--){
   const id=order[i],r=R.n[id],n=N(id);r.fp+=r.P;r.fq+=r.Q;R.pc+=r.pl;R.pg+=r.pv;
-  if(n.type==='tr'){const sn=n.p.sn,k=Math.hypot(r.fp,r.fq)/sn,cu=0.01*sn*k*k,fe=0.0015*sn;r.tl=cu+fe;r.fp+=cu+fe;r.fq+=n.p.uk/100*sn*k*k;R.lossT+=cu+fe}
+  if(n.type==='tr'){trLoss(n);const sn=n.p.sn,hv=volts(n)[0],uh=Upv(id,hv)/hv,k=Math.hypot(r.fp,r.fq)/sn/uh,cu=n.p.dpk*k*k,fe=n.p.dp0*uh*uh,ur=n.p.dpk/sn*100,ux=Math.sqrt(Math.max(n.p.uk*n.p.uk-ur*ur,0));r.tl=cu+fe;r.fp+=cu+fe;r.fq+=ux/100*sn*k*k+n.p.i0/100*sn*uh*uh;R.lossT+=cu+fe}
   const p=par[id];
-  if(p){const e=R.pe[id],v=common(n,N(p)),I=Math.hypot(r.fp,r.fq)/(Math.sqrt(3)*v),l=3*I*I*e.p.r*e.p.len/1000,lq=3*I*I*e.p.x*e.p.len/1000;R.el[e.id]=l;R.lossL+=l;R.n[p].fp+=r.fp+l;R.n[p].fq+=r.fq+lq}
+  if(p){const e=R.pe[id],v=common(n,N(p)),Uc=n.type==='tr'?Upv(id,v):Upv(id,v),qc=Uc*Uc*bOf(e)*e.p.len/1000,I=Math.hypot(r.fp,r.fq-qc/2)/(Math.sqrt(3)*Uc),l=3*I*I*e.p.r*e.p.len/1000,lq=3*I*I*e.p.x*e.p.len/1000;R.el[e.id]=l;R.qc=R.qc||{};R.qc[e.id]=qc;R.lossL+=l;R.n[p].fp+=r.fp+l;R.n[p].fq+=r.fq+lq-qc}
  }
  const rt=R.n[root.id];R.imp=rt.fp;rt.U=root.p.un*root.p.k/100*(st.F['low:'+root.id]?0.92:1);rt.lvl=root.p.un;
  for(const id of order.slice(1)){
@@ -183,7 +195,7 @@ function compute(){
   let Us=rp.U;
   if(p.type==='tr'&&Math.abs(v-rp.lvl)>1e-6){
    const hv=volts(p)[0],stp=hv>=100?0.0125:0.025,tf=1+p.p.tap*stp,sn=p.p.sn/1000;
-   const Rt=0.01*v*v/sn,Xt=p.p.uk/100*v*v/sn,U0=Us*(v/rp.lvl)*(v<rp.lvl?tf:1/tf);
+   const Rt=p.p.dpk/1000*v*v/(sn*sn),Zt=p.p.uk/100*v*v/sn,Xt=Math.sqrt(Math.max(Zt*Zt-Rt*Rt,0)),U0=Us*(v/rp.lvl)*(v<rp.lvl?tf:1/tf);
    Us=U0-(rp.fp*Rt+rp.fq*Xt)/(Math.max(U0,0.05*v)*1000);
   }
   Us=Math.max(Us,0.05*v);
@@ -238,6 +250,19 @@ function alarms(R){
  return a;
 }
 
+function bessCtl(dt){
+ const h=(st.t/60)%24,R0=st.R;
+ for(const n of net.nodes){if(n.type!=='bess')continue;const p=n.p,cap=p.cap;if(st.soc[n.id]==null)st.soc[n.id]=cap*0.5;st.soc[n.id]=Math.min(cap,st.soc[n.id]);
+  const on=R0&&R0.n[n.id]&&R0.n[n.id].on&&!st.F['g:'+n.id]&&!(st.pvOff[n.id]>0);let b=0;
+  if(on){const imp0=R0.imp+(st.bp[n.id]||0);
+   if(p.mode==='sch'){if(h<6)b=-p.pn;else if(h>=17&&h<22)b=p.pn}
+   else if(imp0<-1)b=-Math.min(p.pn,-imp0);
+   else if(h>=17&&h<23)b=Math.min(p.pn,Math.max(0,imp0));
+   else if(h>=1&&h<5&&st.soc[n.id]<0.5*cap)b=-0.5*p.pn}
+  const soc=st.soc[n.id],H=Math.max(dt,0.1)/60;
+  if(b<0)b=-Math.min(-b,(cap-soc)/(0.95*H));else if(b>0)b=Math.min(b,Math.max(0,soc-0.05*cap)*0.95/H);
+  st.soc[n.id]=Math.min(cap,Math.max(0,soc+(b<0?-b*0.95:-b/0.95)*dt/60));st.bp[n.id]=Math.abs(b)<0.5?0:b}
+}
 function step(dt){
  st.t+=dt;
  const sc=Math.sqrt(Math.max(dt,0.01)/5);
@@ -247,6 +272,7 @@ function step(dt){
  for(const k in st.F){st.F[k]-=dt;if(st.F[k]<=0)resolve(k,true)}
  for(const x of FL())if(st.F[x.k])for(const id of x.tr){const e=E(id);if(e&&e.cb)trip(e,'Closing onto a fault: line '+e.name+' trips again.')}
  for(const id in st.pvOff){st.pvOff[id]-=dt;if(st.pvOff[id]<=0){delete st.pvOff[id];const n=N(id);if(n)log('The PV at '+n.name+' has reconnected.')}}
+ bessCtl(dt);
  let R=compute(),ch=false;
  for(const e of net.edges){const r=R.e[e.id],k='ol'+e.id;
   if(r&&r.on&&r.I>e.p.imax*1.3){st.tm[k]=0;ch=trip(e,'Overcurrent protection tripped line '+e.name+' ('+f(r.I,0)+' A).')||ch;continue}
@@ -276,7 +302,7 @@ function step(dt){
 const ws=$('#ws'),vp=$('#vp');
 const view={tx:20,ty:20,z:1};
 let sel=null,connA=null,conn=false,fitted=false;
-const SZ=n=>{switch(n.type){case 'src':return[76,40];case 'bus':return[n.p.w,8];case 'tr':return[28,50];case 'case':return[100,40];case 'bloc':return[54,Math.min(n.p.et,14)*9+10];case 'pv':return[50,30];case 'school':return[92,52];case 'univ':return[116,56];case 'office':return[48,88];case 'shop':return[64,42];case 'mall':return[116,48];case 'factory':return[96,60];case 'dc':return[96,50];case 'wind':return[60,92];case 'chp':return[104,76];case 'nuc':return[118,78];case 'hydro':return[118,62];default:return[74,44]}};
+const SZ=n=>{switch(n.type){case 'src':return[76,40];case 'bus':return[n.p.w,8];case 'tr':return[28,50];case 'case':return[100,40];case 'bloc':return[54,Math.min(n.p.et,14)*9+10];case 'pv':return[50,30];case 'school':return[92,52];case 'univ':return[116,56];case 'office':return[48,88];case 'shop':return[64,42];case 'mall':return[116,48];case 'factory':return[96,60];case 'dc':return[96,50];case 'hosp':return[100,70];case 'police':return[84,54];case 'fire':return[96,58];case 'admin':return[92,72];case 'wind':return[60,92];case 'bess':return[80,52];case 'chp':return[104,76];case 'nuc':return[118,78];case 'hydro':return[118,62];default:return[74,44]}};
 function anc(n,o){const [w,h]=SZ(n);if(n.type==='bus')return[Math.min(Math.max(o.x,n.x-w/2+10),n.x+w/2-10),n.y];return[n.x,o.y>n.y?n.y+h/2:n.y-h/2]}
 function geo(e){
  const a=N(e.a),b=N(e.b),[ax,ay]=anc(a,b),[bx,by]=anc(b,a),atB=b.type==='bus'&&a.type!=='bus';
@@ -311,8 +337,16 @@ function body(n){
  case 'mall':{let w='';for(let i=0;i<6;i++)w+=`<rect class="gwin" x="${-50+i*17}" y="-2" width="12" height="10"/>`;
   return `<rect x="-56" y="-18" width="112" height="42" rx="3" fill="#e9e4f5"/><rect x="-56" y="-18" width="112" height="12" rx="3" fill="#9b51e0"/><text x="0" y="-9" text-anchor="middle" style="font:700 9px Barlow,sans-serif;fill:#fff;letter-spacing:2px">MALL</text>${w}<rect x="-14" y="10" width="28" height="14" fill="#8ecae6" stroke="#5b8fa8"/><line x1="0" y1="10" x2="0" y2="24" stroke="#5b8fa8"/>`}
  case 'factory':return `<path d="M-46 30V-2L-30 -14V-2L-14 -14V-2L2 -14V-2L18 -14V30Z" fill="#7f8c99"/><rect x="24" y="-30" width="10" height="60" fill="#8a96a3"/><rect x="24" y="-26" width="10" height="4" fill="#e5484d"/><rect x="18" y="4" width="28" height="26" fill="#6b7785"/>${[-40,-24,-8,8].map(x=>`<rect class="ewin" x="${x}" y="8" width="10" height="7"/>`).join('')}<g class="smk">${[0,1,2].map(i=>`<circle class="pf" cx="${29+i*3}" cy="-34" r="${4+i}" fill="#b8c0c8" style="animation-delay:${i}s"/>`).join('')}</g>`;
+ case 'hosp':{let w='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!(r>=2&&c>=2&&c<=3))w+=`<rect class="gwin" x="${-42+c*15}" y="${-26+r*12}" width="9" height="7"/>`;
+  return `<rect x="-48" y="-32" width="96" height="62" fill="#f1f5f9" stroke="#94a3b8"/><rect x="-48" y="-36" width="96" height="5" fill="#cbd5e1"/>${w}<rect x="-8" y="2" width="16" height="28" fill="#7dd3fc"/><g transform="translate(0,-48)"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="#fff" stroke="#e5484d" stroke-width="1.5"/><path d="M-3.5 -9h7v5.5h5.5v7h-5.5v5.5h-7v-5.5h-5.5v-7h5.5z" fill="#e5484d"/></g>`}
+ case 'police':{let w='';for(let r=0;r<2;r++)for(let c=0;c<5;c++)w+=`<rect class="gwin" x="${-34+c*14}" y="${-12+r*13}" width="9" height="8"/>`;
+  return `<rect x="-40" y="-20" width="80" height="48" fill="#e2e8f0" stroke="#94a3b8"/><rect x="-42" y="-26" width="84" height="7" fill="#1e3a8a"/><rect x="-6" y="12" width="12" height="16" fill="#1e3a8a"/>${w}<g transform="translate(0,-32)"><rect x="-12" y="-3" width="24" height="6" rx="2" fill="#334155"/><rect class="led" x="-11" y="-2" width="10" height="4" rx="1.5" fill="#2f80ed"/><rect class="led" x="1" y="-2" width="10" height="4" rx="1.5" fill="#e5484d" style="animation-delay:.6s"/></g>`}
+ case 'fire':return `<rect x="-46" y="-14" width="66" height="42" fill="#c0392b"/><rect x="-46" y="-18" width="66" height="5" fill="#922b21"/>${[-40,-18].map(x=>`<rect x="${x}" y="2" width="18" height="26" fill="#f1f5f9" stroke="#922b21"/><path d="M${x} 8h18M${x} 14h18M${x} 20h18" stroke="#cbd5e1"/>`).join('')}<rect x="24" y="-38" width="18" height="66" fill="#a93226"/><rect class="gwin" x="29" y="-32" width="8" height="8"/><rect class="gwin" x="29" y="-18" width="8" height="8"/><path d="M22 -38h22l-11 -10z" fill="#7b241c"/><rect class="gwin" x="-38" y="-9" width="10" height="7"/><rect class="gwin" x="-16" y="-9" width="10" height="7"/><rect class="gwin" x="6" y="-9" width="10" height="7"/>`;
+ case 'admin':{let w='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)w+=`<rect class="gwin" x="${-37+c*13}" y="${-22+r*11}" width="8" height="7"/>`;
+  return `<rect x="-44" y="-28" width="88" height="62" fill="#d6d3d1" stroke="#a8a29e"/><polygon points="-48,-28 0,-40 48,-28" fill="#a8a29e"/>${w}<rect x="-8" y="22" width="16" height="12" fill="#78716c"/><path d="M0 -40v-16" stroke="#64748b" stroke-width="1.6"/><path d="M0 -56h12v4h-12z" fill="#2f80ed"/><path d="M0 -52h12v4h-12z" fill="#f5b301"/><path d="M0 -48h12v4h-12z" fill="#e5484d"/>`}
  case 'dc':{let r='';for(let i=0;i<9;i++)r+=`<rect x="${-40+i*9}" y="-6" width="6" height="26" fill="#1a202c"/><circle class="led" cx="${-37+i*9}" cy="${-2+(i%3)*7}" r="1.3" fill="${i%2?'#14b8a6':'#2f80ed'}" style="animation-delay:${(i*0.37)%1.2}s"/>`;
   return `<rect x="-48" y="-14" width="96" height="40" rx="3" fill="#2d3748"/>${r}${[-30,0,30].map(x=>`<circle cx="${x}" cy="-19" r="6" fill="#4a5568"/><path d="M${x-4} -19h8M${x} -23v8" stroke="#a0aec0"/>`).join('')}<rect x="-48" y="22" width="96" height="4" fill="#14b8a6"/>`}
+ case 'bess':return `<rect x="-38" y="-20" width="76" height="34" rx="3" fill="#e2e8f0" stroke="#64748b"/>${[-30,-14,2,18].map(x=>`<rect x="${x}" y="-14" width="12" height="22" fill="#cbd5e1" stroke="#94a3b8"/>`).join('')}<rect x="-32" y="18" width="64" height="6" rx="2" fill="var(--pan)" stroke="#64748b"/><rect class="socb" x="-32" y="18" width="32" height="6" rx="2" fill="#14b8a6"/><path d="M-5 -26h10M0 -31v10" stroke="#0f8a7e" stroke-width="2.2"/><path d="M-5 -26h10" stroke="#0f8a7e" stroke-width="2.2" transform="translate(0,0)"/>`;
  case 'wind':return `<polygon points="-3.5,46 3.5,46 1.6,-22 -1.6,-22" fill="light-dark(#e5e7eb,#cbd5e1)" stroke="#94a3b8"/><g transform="translate(0,-24)"><g class="blades">${[0,120,240].map(a=>`<path transform="rotate(${a})" d="M0 0C3 -8 3 -20 0 -34C-2 -20 -2 -8 0 0Z" fill="#f8fafc" stroke="#94a3b8"/>`).join('')}${window.matchMedia&&'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>'}</g><circle r="3.2" fill="#94a3b8"/></g><rect x="-20" y="44" width="40" height="3" rx="1.5" fill="#86a37a"/>`;
  case 'chp':return `<rect x="-50" y="-4" width="62" height="34" fill="#a0aec0"/><rect x="-50" y="-8" width="62" height="5" fill="#718096"/>${[-44,-30,-16,-2].map(x=>`<rect class="ewin" x="${x}" y="4" width="8" height="10"/>`).join('')}<rect x="20" y="-34" width="12" height="64" fill="#e2e8f0" stroke="#a0aec0"/>${[-30,-18,-6].map(y=>`<rect x="20" y="${y}" width="12" height="5" fill="#e5484d"/>`).join('')}<path d="M12 22H48V30" stroke="#c98a00" stroke-width="3" fill="none"/><g class="smk">${[0,1,2].map(i=>`<circle class="pf" cx="${26+i*4}" cy="-38" r="${5+i}" fill="#cbd5e0" style="animation-delay:${i}s"/>`).join('')}</g>`;
  case 'nuc':{const tw=x=>`<path d="M${x-15} 38C${x-8} 12 ${x-8} 0 ${x-11} -24L${x+11} -24C${x+8} 0 ${x+8} 12 ${x+15} 38Z" fill="#dfe5ea" stroke="#9aa5ae"/>`;
@@ -365,10 +399,12 @@ function upd(){
   if(!r.on)s=n.type==='bus'||n.type==='tr'||n.type==='src'?'0':'no supply';
   else if(n.type==='tr')s=f(r.ld,0)+' %';
   else if(n.type==='bus'||n.type==='src')s=fmtU(r.U);
+  else if(n.type==='bess'){const q=n.p.cap?(st.soc[n.id]??n.p.cap/2)/n.p.cap*100:0;s=fmtU(r.U)+' · '+(r.pv>0.5?'↑ '+fmtP(r.pv):r.pl>0.5?'↓ '+fmtP(r.pl):'0 kW')+' · '+f(q,0)+' %'}
   else if(isGen(n))s=fmtU(r.U)+' · ↑ '+fmtP(r.pv);
   else s=fmtU(r.U)+' · '+(r.P<0?'−':'')+fmtP(Math.abs(r.P));
   t.textContent=s;t.setAttribute('class','nval'+(r.on&&(pu<0.9||pu>1.1||(n.type==='tr'&&r.ld>100))?' bad':''));
   el.querySelectorAll('.gwin').forEach((w,i)=>w.style.fill=r.on&&((night&&((i*41)%100)/100<lv*0.7)||(!night&&n.type==='office'&&((i*29)%100)<15))?'#ffd23f':'');
+  if(n.type==='bess'){const b=el.querySelector('.socb');if(b)b.setAttribute('width',(64*Math.min(1,(st.soc[n.id]??n.p.cap/2)/(n.p.cap||1))).toFixed(1))}
   if(isGen(n)){el.classList.toggle('idle',!(r.on&&r.pv>1));if(n.type==='wind'){const a=el.querySelector('animateTransform'),k=r.on&&n.p.pn?r.pv/n.p.pn:0,d=k>0.02?String(Math.round(Math.max(0.8,4-3*k)*10)/10)+'s':'indefinite';if(a&&a.getAttribute('dur')!==d)a.setAttribute('dur',d)}}
   if(n.type==='bloc'||n.type==='school'||n.type==='shop'||n.type==='factory'||n.type==='chp')el.querySelectorAll('.ewin').forEach((w,i)=>w.style.fill=r.on&&night&&((i*37)%100)/100<lv*0.85?'#ffd23f':'');
   if(n.type==='case')el.querySelectorAll('.ehw').forEach((w,i)=>w.style.fill=r.on&&night&&((i*53+11)%100)/100<lv?'#ffd23f':'');
@@ -425,12 +461,13 @@ function ctrls(o,isE){
  switch(o.type){
  case 'src':Sel('un','Nominal voltage',[[110,'110 kV'],[20,'20 kV']]);S('k','Source voltage','% of Un',90,110,0.5,1);break;
  case 'bus':Sel('un','Voltage level',[[110,'110 kV'],[20,'20 kV'],[0.4,'0.4 kV']]);S('w','Busbar length (on the drawing)','px',80,600,10,0);break;
- case 'tr':{const hv=p.kind==='110/20';Sel('kind','Type',[['110/20','110/20 kV (substation)'],['20/0.4','20/0.4 kV (distribution transformer)']]);S('sn','Rated power','kVA',hv?10000:100,hv?63000:1600,hv?1000:10,0);S('uk','Short-circuit voltage uk','%',3,14,0.5,1);S('tap','Tap ('+(hv?'1.25':'2.5')+' % / step)','',hv?-8:-2,hv?8:2,1,0);break}
+ case 'tr':{const hv=p.kind==='110/20';Sel('kind','Type',[['110/20','110/20 kV (substation)'],['20/0.4','20/0.4 kV (distribution transformer)']]);S('sn','Rated power','kVA',hv?10000:100,hv?63000:1600,hv?1000:10,0);S('uk','Short-circuit voltage uk','%',3,14,0.5,1);S('tap','Tap ('+(hv?'1.25':'2.5')+' % / step)','',hv?-8:-2,hv?8:2,1,0);S('dpk','Short-circuit losses ΔPsc','kW',hv?20:1,hv?800:25,hv?5:0.1,1);S('dp0','No-load losses ΔP0','kW',hv?5:0.1,hv?120:3,hv?1:0.05,2);S('i0','No-load current i0','%',hv?0.1:0.2,hv?2:3,hv?0.05:0.1,2);L.push({t:'n',x:'ΔPsc, ΔP0 and i0 are set automatically from the rated power. If you change them, they stay as you set them.'});break}
  case 'case':S('nr','Number of houses','',1,200,1,0);S('kw','Peak power per house','kW',0.5,8,0.1,1);C('pv','Houses with solar panels');if(p.pv)S('kwp','PV power per house','kWp',1,15,0.5,1);S('cos','Power factor','',0.8,1,0.01,2);break;
  case 'bloc':S('et','Number of floors','',1,20,1,0);S('ap','Apartments per floor','',1,10,1,0);S('kw','Peak power per apartment','kW',0.5,6,0.1,1);C('pv','Solar panels on the roof');if(p.pv)S('kwp','PV power','kWp',5,400,5,0);S('cos','Power factor','',0.8,1,0.01,2);break;
  case 'pv':{const [mn,mx,st2]=PRANGE(p.un);Sel('un','Connected at',UNS.pv.map(v=>[v,fmtN(v)]));S('kwp','Installed power','kWp',mn,mx,st2,0);break}
- case 'school':case 'univ':case 'office':case 'shop':case 'mall':case 'factory':case 'dc':{const [mn,mx,st2]=PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pk','Peak power','kW',mn,mx,st2,0);S('cos','Power factor','',0.8,1,0.01,2);L.push({t:'n',x:NOTE[o.type]});break}
- case 'wind':case 'chp':case 'nuc':case 'hydro':{const [mn,mx,st2]=o.type==='nuc'?[50000,1400000,1000]:PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pn','Installed power','kW',mn,mx,st2,0);if(o.type!=='wind')S('sp','Power set by the dispatcher','%',0,100,5,0);if(o.type==='hydro')C('peak','Produces more at peak load');L.push({t:'n',x:NOTE[o.type]});break}
+ case 'school':case 'univ':case 'office':case 'shop':case 'mall':case 'factory':case 'dc':case 'hosp':case 'police':case 'fire':case 'admin':{const [mn,mx,st2]=PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pk','Peak power','kW',mn,mx,st2,0);S('cos','Power factor','',0.8,1,0.01,2);L.push({t:'n',x:NOTE[o.type]});break}
+ case 'bess':{const [mn,mx,st2]=PRANGE(p.un),cr=p.un>=100?[5000,400000,1000]:p.un>=10?[200,40000,100]:[20,2000,10];Sel('un','Connected at',UNS.bess.map(v=>[v,fmtN(v)]));S('pn','Rated power','kW',mn,mx,st2,0);S('cap','Capacity','kWh',cr[0],cr[1],cr[2],0);Sel('mode','Operating mode',[['auto','Automatic: charges from surplus and at night, discharges in the evening'],['sch','Fixed schedule: charges 0–6, discharges 17–22']]);L.push({t:'n',x:NOTE.bess});break}
+ case 'wind':case 'chp':case 'nuc':case 'hydro':{const [mn,mx,st2]=o.type==='nuc'?[50000,1400000,1000]:PRANGE(p.un);if(UNS[o.type].length>1)Sel('un','Connected at',UNS[o.type].map(v=>[v,fmtN(v)]));S('pn','Installed power','kW',mn,mx,st2,0);if(o.type!=='wind')S('sp','Power set by the dispatcher','%',0,100,5,0);if(o.type!=='wind')S('uset','Voltage setpoint (PV node)','% of Un',95,110,0.5,1);if(o.type==='hydro')C('peak','Produces more at peak load');L.push({t:'n',x:NOTE[o.type]});break}
  case 'ind':{const m=p.un>=10;Sel('un','Connected at',[[20,'20 kV'],[0.4,'0.4 kV']]);S('pk','Peak power','kW',m?200:10,m?10000:800,m?50:5,0);Sel('prof','Working pattern',[['com','Commercial (daytime)'],['ind','Industrial (3 shifts)']]);S('cos','Power factor','',0.8,1,0.01,2);break}
  }
  return L;
@@ -442,12 +479,12 @@ function conInfo(o){
  if(o.type==='src')return 'The grid source can be 110 kV or 20 kV.';
  const u=UNS[o.type]||[0.4];return 'Connects at: '+u.map(fmtN).join(' or ')+'.'+(u.length>1?' You choose below.':'');
 }
-const NOTE={school:'High load in the morning and at midday, almost nothing in the evening.',univ:'Long hours: lectures, laboratories, halls of residence.',office:'Peak during working hours (8–18), air conditioning and computers.',shop:'Open during the day, low load.',mall:'Peak in the afternoon and evening, lots of air conditioning and lighting.',factory:'Works in 3 shifts: almost constant load.',dc:'Almost constant load, day and night: servers and cooling. A large AI data centre easily exceeds 30–100 MW.',
+const NOTE={bess:'The batteries store energy when there is a surplus (for example from PV at noon) or at night, and give it back at the evening peak. It connects only to a busbar; lines to generators and loads leave from that busbar. Round-trip efficiency ≈ 90 %.',hosp:'Runs around the clock: operating theatres, medical equipment, air conditioning. It is a critical load: in reality it has two grid supplies and a standby generator.',police:'Open around the clock, with higher load during the day: offices, servers, communications. It usually has a backup supply too.',fire:'Open around the clock. Load rises a little during the day (workshops, charging equipment). It has a backup supply so it can respond even during a blackout.',admin:'Town halls, government offices: high load during working hours (8–16), almost nothing at night and at weekends.',school:'High load in the morning and at midday, almost nothing in the evening.',univ:'Long hours: lectures, laboratories, halls of residence.',office:'Peak during working hours (8–18), air conditioning and computers.',shop:'Open during the day, low load.',mall:'Peak in the afternoon and evening, lots of air conditioning and lighting.',factory:'Works in 3 shifts: almost constant load.',dc:'Almost constant load, day and night: servers and cooling. A large AI data centre easily exceeds 30–100 MW.',
  wind:'Produces according to the wind, which changes from hour to hour. A modern turbine is about 3–5 MW.',chp:'Produces electricity and heat for the city (district heating) steadily. The dispatcher sets its power.',nuc:'Produces constantly at full power. In reality, large units (around 1000 MW) connect at 400 kV; here the network only has 110 kV, so the default is a small modular reactor (SMR, 77 MW).',hydro:'Starts and stops quickly, so it is used to cover load peaks.'};
 const chtml=(c,p)=>c.t==='r'?`<label class="pr"><span>${c.l}</span><output data-o="${c.k}">${outTxt(c,p[c.k])}</output><input type="range" data-k="${c.k}" min="${c.mn}" max="${c.mx}" step="${c.s}" value="${p[c.k]}"></label>`
  :c.t==='s'?`<label class="psel"><span>${c.l}</span><select data-k="${c.k}">${c.opts.map(([v,l])=>`<option value="${v}"${String(p[c.k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></label>`
  :c.t==='n'?`<p class="pinfo">${c.x}</p>`:c.t==='i'?`<p class="pinfo" id="pinfo">${cinfo(selObj())}</p>`:`<label class="pchk"><input type="checkbox" data-k="${c.k}"${p[c.k]?' checked':''}><span>${c.l}</span></label>`;
-function cinfo(e){if(!e||!e.a)return '';const v=common(N(e.a),N(e.b)),o=fromI(v,e.p.kind,e.p.imax);return `Equivalent ≈ <b>${o.sec}</b><br>R = ${f(e.p.r,3)} Ω/km · X = ${f(e.p.x,3)} Ω/km${e.p.auto?'<br>Sized automatically from the transformer rated current.':''}`}
+function cinfo(e){if(!e||!e.a)return '';const v=common(N(e.a),N(e.b)),o=fromI(v,e.p.kind,e.p.imax);return `Equivalent ≈ <b>${o.sec}</b><br>R = ${f(e.p.r,3)} Ω/km · X = ${f(e.p.x,3)} Ω/km<br>B = ${f(o.b,1)} µS/km · G = 0${o.b?'':' (negligible at low voltage)'}${e.p.auto?'<br>Sized automatically from the transformer rated current.':''}`}
 const selObj=()=>sel?(sel.k==='e'?E(sel.id):N(sel.id)):null;
 function panel(){
  const el=$('#epanel'),o=selObj();
@@ -470,7 +507,7 @@ function live(){
  let h='';
  if(sel.k==='e'){const r=R.e[o.id];const a=N(o.a),b=N(o.b);
   h+=row('Connects',esc(a.name)+' – '+esc(b.name))+row('Voltage level',fmtN(common(a,b)))+row('Breaker',o.cb?'closed':'open',o.cb?'':'warn');
-  if(r&&r.on)h+=row('Current',f(r.I,0)+' A',r.ld>100?'bad':'')+row('Loading',f(r.ld,0)+' %',r.ld>100?'bad':r.ld>90?'warn':'')+row('Power carried',f(Math.abs(r.P),0)+' kW')+row('Losses',f(r.loss,1)+' kW');
+  if(r&&r.on)h+=row('Current',f(r.I,0)+' A',r.ld>100?'bad':'')+row('Loading',f(r.ld,0)+' %',r.ld>100?'bad':r.ld>90?'warn':'')+row('Power carried',f(Math.abs(r.P),0)+' kW')+row('Losses',f(r.loss,1)+' kW')+((st.R.qc||{})[o.id]>=0.5?row('Capacitive reactive power',f(st.R.qc[o.id],0)+' kvar'):'');
   else h+=row('State',r&&r.loop?'loop (treated as open)':'no supply','warn');
   const b2=$('#pcb');if(b2)b2.textContent=o.cb?'Open the breaker':'Close the breaker';
  }else{const r=R.n[o.id];
@@ -480,7 +517,8 @@ function live(){
    if(o.type==='tr')h+=row('Loading',f(r.ld,0)+' %',r.ld>100?'bad':r.ld>90?'warn':'')+row('Power',f(Math.hypot(r.fp,r.fq),0)+' kVA')+row('Input voltage',fmtU(r.U));
    else h+=row('Voltage',fmtU(r.U),c)+row('Relative to nominal',f(pu,1)+' %',c);
    if(r.lvl<1&&o.type!=='tr')h+=row('Line-to-neutral',f(r.U*1000/Math.sqrt(3),0)+' V',c);
-   if(isGen(o)){const pn=o.type==='pv'?o.p.kwp:o.p.pn;h+=row('Output',fmtP(r.pv))+row('Installed power',fmtP(pn))+row('Utilisation',f(pn?r.pv/pn*100:0,0)+' %');if(o.type==='wind')h+=row('Wind',['calm','light','moderate','strong'][Math.min(3,Math.floor(nz.w*4))]);if(o.type==='wind')h+=row('Turbines (~3 MW)',String(Math.max(1,Math.round(pn/3000))))}
+   if(o.type==='bess'){const sc=st.soc[o.id]??o.p.cap/2;h+=row('State',r.pv>0.5?'discharging '+fmtP(r.pv):r.pl>0.5?'charging '+fmtP(r.pl):'idle')+row('State of charge',f(o.p.cap?sc/o.p.cap*100:0,0)+' %')+row('Stored energy',f(sc,0)+' / '+f(o.p.cap,0)+' kWh')}
+   else if(isGen(o)){const pn=o.type==='pv'?o.p.kwp:o.p.pn;h+=row('Output',fmtP(r.pv))+row('Installed power',fmtP(pn))+row('Utilisation',f(pn?r.pv/pn*100:0,0)+' %');if(o.type==='wind')h+=row('Wind',['calm','light','moderate','strong'][Math.min(3,Math.floor(nz.w*4))]);if(o.type==='wind')h+=row('Turbines (~3 MW)',String(Math.max(1,Math.round(pn/3000))));if(['chp','nuc','hydro'].includes(o.type)){const [qn,qx]=QLIM(o);h+=row('Q min / Q max (export)',fmtP(qn).replace(' kW',' kvar').replace(' MW',' Mvar')+' / '+fmtP(qx).replace(' kW',' kvar').replace(' MW',' Mvar'))}}
    else if(isCons(o)){if(r.pl)h+=row('Load',fmtP(r.pl));if(hasPV(o))h+=row('PV output',fmtP(r.pv));h+=row(r.P<0?'Injects into the network':'Takes from the network',fmtP(Math.abs(r.P)))}
    if(o.type==='bloc')h+=row('Apartments',String(o.p.et*o.p.ap));
    if(o.type==='src'||o.type==='bus')h+=row('Power flowing through',f(r.fp,0)+' kW');
@@ -495,7 +533,8 @@ panelEl.addEventListener('input',e=>{
  if(t.type!=='range')return;
  const o=selObj();if(!o)return;const k=t.dataset.k;snap(k+o.id);o.p[k]=+t.value;
  if(sel.k==='e'&&k==='imax'){const v=common(N(o.a),N(o.b)),r=fromI(v,o.p.kind,o.p.imax);Object.assign(o.p,{r:r.r,x:r.x});o.p.auto=0;const pi=$('#pinfo');if(pi)pi.innerHTML=cinfo(o)}
- if(o.type==='tr'&&k==='sn')sizeLinks(o);
+ if(o.type==='tr'&&['dpk','dp0','i0'].includes(k))o.p.la=0;
+ if(o.type==='tr'&&k==='sn'){sizeLinks(o);if(o.p.la){trLoss(o,1);for(const kk of ['dpk','dp0','i0']){const el=panelEl.querySelector(`[data-k="${kk}"]`),ou=panelEl.querySelector(`[data-o="${kk}"]`),cc=ctrls(o,false).find(c=>c.k===kk);if(el)el.value=o.p[kk];if(ou&&cc)ou.textContent=outTxt(cc,o.p[kk])}}}
  const c=ctrls(o,sel.k==='e').find(c=>c.k===k);panelEl.querySelector(`[data-o="${k}"]`).textContent=outTxt(c,o.p[k]);
  st.R=compute();draw();save();
 });
@@ -504,7 +543,7 @@ panelEl.addEventListener('change',e=>{
  snap();const k=t.dataset.k,p=o.p,isE=sel.k==='e';
  const v=t.type==='checkbox'?(t.checked?1:0):(isNaN(+t.value)?t.value:+t.value);p[k]=v;
  if(isE&&k==='kind'){const vv=common(N(o.a),N(o.b)),[mn,mx]=crange(vv,v),r2=fromI(vv,v,Math.min(mx,Math.max(mn,p.imax)));if(r2.imax!==p.imax)toast('The current rating was set to '+r2.imax+' A, as allowed for '+(v==='LEA'?'an overhead line':'a cable')+' at '+fmtN(vv)+'.');Object.assign(p,{imax:r2.imax,r:r2.r,x:r2.x});if(p.auto){const t=[N(o.a),N(o.b)].find(n=>n.type==='tr');sizeLinks(t)}}
- if(o.type==='tr'&&k==='kind'){const hv=v==='110/20';Object.assign(p,{sn:hv?25000:630,uk:hv?10:4.5,tap:0})}
+ if(o.type==='tr'&&k==='kind'){const hv=v==='110/20';Object.assign(p,{sn:hv?25000:630,uk:hv?10:4.5,tap:0});trLoss(o,1)}
  if(k==='un'&&!isE)setUn(o,v);
  for(const c of ctrls(o,isE))if(c.t==='r')p[c.k]=Math.min(c.mx,Math.max(c.mn,Number.isFinite(+p[c.k])?+p[c.k]:c.mn));
  if(!isE){const bad=net.edges.filter(x=>(x.a===o.id||x.b===o.id)&&common(N(x.a),N(x.b))==null);if(bad.length){net.edges=net.edges.filter(x=>!bad.includes(x));toast('I deleted '+bad.length+' line(s) whose voltage no longer matched.')}}
@@ -607,6 +646,7 @@ function sizeEnd(e,a,b,v){
 function connect(a,b){
  if(!a||!b)return;
  if(net.edges.some(e=>(e.a===a.id&&e.b===b.id)||(e.a===b.id&&e.b===a.id))){toast('The two elements are already connected.');return}
+ {const bs=[a,b].find(n=>n.type==='bess'),ot=bs===a?b:a;if(bs){if(ot.type!=='bus'){toast('The storage system connects only to a busbar. Lines to the plants and the loads then leave from that busbar.');return}if(net.edges.some(e=>e.a===bs.id||e.b===bs.id)){toast('The storage system is already connected to a busbar.');return}}}
  if(isCons(a)&&isCons(b)){toast('Connect loads to a busbar or a transformer, not to each other.');return}
  snap();const [p1,p2]=a.type==='tr'?[b,a]:[a,b];let msg=smart(p1,p2)||smart(p2,p1),v=common(a,b);
  if(v==null){msg=adapt(b,a)||adapt(a,b);v=common(a,b)}
@@ -638,7 +678,7 @@ $('#eex').addEventListener('click',()=>{snap();example();sel=null;st.F={};st.pvO
 $('#eclr').addEventListener('click',()=>{snap();net={nodes:[],edges:[],seq:{},uid:net.uid};sel=null;st.F={};st.pvOff={};renderFaults();st.R=compute();draw();panel();save();toast('Blank page. Start with a 110 kV source. “Undo” brings the network back.')});
 $('#eplay').addEventListener('click',e=>{st.run=!st.run;if(st.run)st.started=true;window.runBtn(e.currentTarget,st.run,st.started)});
 $$('.esp').forEach(b=>b.addEventListener('click',()=>{st.speed=+b.dataset.v;$$('.esp').forEach(x=>x.classList.toggle('on',x===b))}));
-$('#ereset').addEventListener('click',()=>{st.t=0;st.hist=[];st.logs=[];st.F={};st.pvOff={};st.tm={};st.last={};for(const e of net.edges)e.cb=1;renderFaults();log('Simulation restarted from day 1, 00:00.');step(0);upd();charts();save()});
+$('#ereset').addEventListener('click',()=>{st.soc={};st.bp={};st.t=0;st.hist=[];st.logs=[];st.F={};st.pvOff={};st.tm={};st.last={};for(const e of net.edges)e.cb=1;renderFaults();log('Simulation restarted from day 1, 00:00.');step(0);upd();charts();save()});
 $('#ecloseall').addEventListener('click',()=>{for(const e of net.edges)if(!e.cb){e.cb=1;log('Switching: line '+e.name+' closed.');faultOn(e)}st.R=compute();upd();save()});
 $('#eopenall').addEventListener('click',()=>{for(const e of net.edges.slice().reverse())if(e.cb){e.cb=0;log('Switching: line '+e.name+' opened.')}st.R=compute();upd();save()});
 
@@ -694,12 +734,273 @@ async function exportImg(){
  img.src=url;
 }
 $('#eimg').addEventListener('click',exportImg);
+/* ---------- export MATLAB ---------- */
+const MLANG='en';
+const T=(ro,en)=>MLANG==='en'?en:ro;
+const asc=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/'/g,"''");
+const nf=(x,d)=>{const v=Number(x)||0;return (Math.abs(v)<1e-12?0:v).toFixed(d)};
+function matlabCode(){
+ const R=st.R||compute(),h=(st.t/60)%24,ND=[],idx={},side={};
+ const add=(key,o)=>{idx[key]=ND.length+1;ND.push(o)};
+ const off=[];
+ const root=R.root?N(R.root):null;
+ // noduri: sursa prima
+ const order=[...net.nodes].sort((a,b)=>(a.id===R.root?-1:0)-(b.id===R.root?-1:0));
+ for(const n of order){
+  const r=R.n[n.id];if(!r||!r.on){off.push(n.name);continue}
+  if(n.type==='tr'){const [hv,lv]=volts(n);add(n.id+'|h',{nm:n.name+T(' (IT)',' (HV)'),tp:1,un:hv,pg:0,qg:0,pc:0,qc:0,us:1,qn:0,qx:0,u:r.U,cat:T('borna transformator','transformer terminal')});add(n.id+'|l',{nm:n.name+T(' (JT)',' (LV)'),tp:1,un:lv,pg:0,qg:0,pc:0,qc:0,us:1,qn:0,qx:0,u:NaN,cat:T('borna transformator','transformer terminal')});continue}
+  const un=n.type==='src'?n.p.un:r.lvl,o={nm:n.name,tp:1,un,pg:0,qg:0,pc:0,qc:0,us:1,qn:0,qx:0,u:r.U,cat:TYPES[n.type].n};
+  if(n.id===R.root){o.tp=3;o.us=r.U/un}
+  else if(['chp','nuc','hydro'].includes(n.type)&&r.pv>0.5){o.tp=2;o.pg=r.pv/1000;o.us=(n.p.uset||100)/100;const [qn,qx]=QLIM(n);o.qn=qn/1000;o.qx=qx/1000}
+  else{o.pg=r.pv/1000;o.pc=r.pl/1000;o.qc=(r.Q||0)/1000}
+  add(n.id,o);
+ }
+ const key=(e,end)=>{const n=N(end);if(n.type!=='tr')return n.id;const v=common(N(e.a),N(e.b));return n.id+(Math.abs(v-volts(n)[0])<1e-6?'|h':'|l')};
+ const LI=[],TR=[],offE=[];
+ for(const e of net.edges){const i=idx[key(e,e.a)],k=idx[key(e,e.b)];if(!e.cb||!i||!k){offE.push(e.name+(e.cb?'':T(' (deschisa)',' (open)')));continue}
+  LI.push({i,k,l:e.p.len,r:e.p.r,x:e.p.x,b:bOf(e),im:e.p.imax,nm:e.name+' '+(e.p.kind==='LEA'?T('LEA','OHL'):T('cablu','cable'))+' ('+N(e.a).name+' - '+N(e.b).name+')'})}
+ for(const n of net.nodes){if(n.type!=='tr'||!idx[n.id+'|h'])continue;trLoss(n);const [hv,lv]=volts(n),stp=hv>=100?1.25:2.5;
+  TR.push({i:idx[n.id+'|h'],k:idx[n.id+'|l'],sn:n.p.sn/1000,u1:hv,u2:lv,uk:n.p.uk,dpk:n.p.dpk,dp0:n.p.dp0,i0:n.p.i0,st:stp,tap:n.p.tap,nm:n.name})}
+ const pad=(s,w)=>String(s).padStart(w);
+ const tpn={1:'PQ',2:'PU',3:'EC'};
+ const nodRows=ND.map((o,j)=>'  '+[pad(j+1,3),pad(o.tp,2),pad(nf(o.un,1),6),pad(nf(o.pg,4),9),pad(nf(o.qg,4),8),pad(nf(o.pc,4),9),pad(nf(o.qc,4),9),pad(nf(o.us,4),7),pad(nf(o.qn,3),8),pad(nf(o.qx,3),8),pad(isNaN(o.u)?'NaN':nf(o.u,o.un<1?4:3),9)].join(' ')+'   % '+tpn[o.tp]+' '+asc(o.nm)+' - '+asc(o.cat)).join('\n');
+ const linRows=LI.map(l=>'  '+[pad(l.i,3),pad(l.k,3),pad(nf(l.l,3),8),pad(nf(l.r,4),8),pad(nf(l.x,4),8),pad(nf(l.b,2),8),pad(nf(l.im,0),6)].join(' ')+'   % '+asc(l.nm)).join('\n');
+ const trRows=TR.map(t=>'  '+[pad(t.i,3),pad(t.k,3),pad(nf(t.sn,3),8),pad(nf(t.u1,1),6),pad(nf(t.u2,1),6),pad(nf(t.uk,2),6),pad(nf(t.dpk,2),8),pad(nf(t.dp0,2),7),pad(nf(t.i0,2),6),pad(nf(t.st,2),6),pad(t.tap,4)].join(' ')+'   % '+asc(t.nm)).join('\n');
+ const names=ND.map(o=>"'"+asc(o.nm)+"'").join('; ...\n  ');
+ const lnames=LI.map(l=>"'"+asc(l.nm)+"'").join('; ...\n  ');
+ const tnames=TR.map(t=>"'"+asc(t.nm+' ('+t.u1+'/'+t.u2+' kV)')+"'").join('; ...\n  ');
+ const day=Math.floor(st.t/1440)+1,tm=hhmm(st.t);
+ const lossSite=(R.lossL+R.lossT)/1000;
+ let out=`%% ScadABC - ${T('export retea pentru calculul regimului permanent','network export for steady-state load flow')}
+% ${T('Generat automat din "Proiecteaza reteaua ta"','Generated automatically from "Design your network"')}, ${T('Ziua','Day')} ${day}, ${T('ora','time')} ${tm}
+% ${T('Valorile de consum si productie sunt cele din simulare la acest moment.','Load and generation values are the simulation values at this moment.')}
+% ${T('Ruleaza in MATLAB R2016b sau mai nou (scriptul are functii locale la final).','Runs in MATLAB R2016b or newer (the script has local functions at the end).')}
+%
+% ${T('Metode','Methods')}: Newton-Raphson ${T('si metoda decuplata rapida (MDR)','and the fast decoupled method (FDLF)')}
+% ${T('Unitati relative: Sb = 100 MVA, Ub = tensiunea nominala a fiecarei trepte.','Per unit: Sb = 100 MVA, Ub = nominal voltage of each level.')}
+${off.length?'% '+T('Elemente fara tensiune, neincluse','De-energised elements, not included')+': '+asc(off.join(', '))+'\n':''}${offE.length?'% '+T('Linii neincluse (deschise sau fara tensiune)','Lines not included (open or de-energised)')+': '+asc(offE.join(', '))+'\n':''}
+clear; clc;
+Sb  = 100;      % ${T('puterea de baza','base power')} [MVA]
+tol = 1e-6;     % ${T('toleranta','tolerance')} [${T('u.r.','p.u.')}]
+itMax = 30;     % ${T('numar maxim de iteratii','maximum number of iterations')}
+
+%% 1. ${T('Datele nodurilor','Node data')}
+% ${T('Tip nod','Node type')}: 1 = PQ (${T('consumator','load')}), 2 = PU (${T('generator','generator')}), 3 = EC (${T('echilibru','slack')})
+% ${T('Coloane','Columns')}:
+%  nr | ${T('tip','type')} | Un [kV] | Pg [MW] | Qg [Mvar] | Pc [MW] | Qc [Mvar] | Uimp [${T('u.r.','p.u.')}] | Qmin [Mvar] | Qmax [Mvar] | U_site [kV]
+% Uimp ${T('conteaza doar la nodurile PU si EC. U_site = tensiunea calculata de site, pentru comparatie.','is used only for PV and slack nodes. U_site = voltage calculated by the website, for comparison.')}
+noduri = [
+${nodRows}
+];
+numeNoduri = { ...
+  ${names}};
+
+%% 2. ${T('Datele liniilor (schema in pi)','Line data (pi model)')}
+% ${T('Coloane','Columns')}: ${T('nod i','node i')} | ${T('nod k','node k')} | L [km] | r0 [ohm/km] | x0 [ohm/km] | b0 [uS/km] | Imax [A]
+linii = [
+${linRows||'  % '+T('(nicio linie)','(no lines)')}
+];
+linii = reshape(linii, [], 7);
+numeLinii = { ...
+  ${lnames}};
+
+%% 3. ${T('Datele transformatoarelor','Transformer data')}
+% ${T('Coloane','Columns')}: ${T('nod IT','HV node')} | ${T('nod JT','LV node')} | Sn [MVA] | Un1 [kV] | Un2 [kV] | usc [%] | dPsc [kW] | dP0 [kW] | i0 [%] | ${T('treapta','step')} [%] | ${T('plot','tap')}
+trafo = [
+${trRows||'  % '+T('(niciun transformator)','(no transformers)')}
+];
+trafo = reshape(trafo, [], 11);
+numeTrafo = { ...
+  ${tnames}};
+
+%% 4. ${T('Matricea admitantelor nodale','Nodal admittance matrix')}
+n   = size(noduri,1);
+tip = noduri(:,2);
+Psp = (noduri(:,4) - noduri(:,6)) / Sb;   % ${T('puterea activa injectata','injected active power')} [${T('u.r.','p.u.')}]
+Qsp = (noduri(:,5) - noduri(:,7)) / Sb;   % ${T('puterea reactiva injectata','injected reactive power')} [${T('u.r.','p.u.')}]
+[Y, lat] = construiesteY(noduri, linii, trafo, Sb, false, numeLinii, numeTrafo);
+format short g
+fprintf('${T('Matricea admitantelor nodale Y [u.r.] - doar elementele nenule (Y e simetrica, se afiseaza triunghiul de sus)','Nodal admittance matrix Y [p.u.] - non-zero elements only (Y is symmetric, the upper triangle is shown)')}:\\n');
+[ii, kk] = find(triu(Y));
+for m = 1:numel(ii)
+  fprintf('  Y(%2d,%2d) = %12.4f %+12.4fj   %s - %s\\n', ii(m), kk(m), real(Y(ii(m),kk(m))), imag(Y(ii(m),kk(m))), numeNoduri{ii(m)}, numeNoduri{kk(m)});
+end
+fprintf('\\n');
+
+%% 5. Newton-Raphson
+U  = ones(n,1); th = zeros(n,1);
+ctrl = tip ~= 1;  U(ctrl) = noduri(ctrl,8);           % ${T('tensiuni impuse la PU si EC','voltage setpoints at PV and slack nodes')}
+tipNR = tip;  QspNR = Qsp;
+for runda = 1:5                                        % ${T('reluare daca un generator iese din limitele de Q','rerun if a generator leaves its Q limits')}
+  [U, th, itNR, ok] = newtonRaphson(Y, U, th, Psp, QspNR, tipNR, tol, itMax, true);
+  [~, Qc] = puteri(Y, U, th);
+  Qg = Qc*Sb + noduri(:,7);                            % ${T('puterea reactiva a generatoarelor','generator reactive power')} [Mvar]
+  viol = find(tipNR==2 & (Qg < noduri(:,9) | Qg > noduri(:,10)));
+  if isempty(viol), break; end
+  for v = viol'
+    lim = min(max(Qg(v), noduri(v,9)), noduri(v,10));
+    fprintf('${T('Nodul','Node')} %d (%s): Q = %.2f Mvar ${T('in afara limitelor, devine PQ cu Q = ','outside its limits, becomes PQ with Q = ')}%.2f Mvar\\n', v, numeNoduri{v}, Qg(v), lim);
+    tipNR(v) = 1;  QspNR(v) = (lim - noduri(v,7))/Sb;
+  end
+end
+fprintf('\\nNewton-Raphson: %s ${T('in','in')} %d ${T('iteratii','iterations')}\\n', ${T("conditie(ok,'a convers','NU a convers')","conditie(ok,'converged','did NOT converge')")}, itNR-1);
+
+%% 6. ${T('Metoda decuplata rapida (pentru comparatie)','Fast decoupled method (for comparison)')}
+Bp  = -imag(construiesteY(noduri, linii, trafo, Sb, true));   % B'  ${T('(fara R, fara admitante transversale, fara ploturi)','(no R, no shunt admittances, no taps)')}
+Bpp = -imag(Y);                                               % B''
+U2 = ones(n,1); th2 = zeros(n,1); U2(ctrl) = noduri(ctrl,8);
+[U2, th2, itMDR, ok2] = decuplataRapida(Y, Bp, Bpp, U2, th2, Psp, QspNR, tipNR, tol, 200);
+fprintf('${T('Metoda decuplata rapida','Fast decoupled method')}: %s ${T('in','in')} %d ${T('iteratii','iterations')}, ${T('diferenta maxima fata de NR','max difference from NR')}: %.2e ${T('u.r.','p.u.')}\\n\\n', ${T("conditie(ok2,'a convers','NU a convers')","conditie(ok2,'converged','did NOT converge')")}, itMDR, max(abs(U2-U)));
+
+%% 7. ${T('Rezultate','Results')}
+[P, Q] = puteri(Y, U, th);
+Ukv = U .* noduri(:,3);
+fprintf('%-4s %-32s %-3s %9s %8s %8s %10s %8s\\n','nr','${T('nod','node')}','${T('tip','type')}','U [kV]','U [${T('u.r.','p.u.')}]','th [grd]','U_site[kV]','${T('dif','diff')} [%]');
+tn = {'PQ','PU','EC'};
+for i = 1:n
+  d = 100*(Ukv(i) - noduri(i,11)) / noduri(i,3);
+  fprintf('%-4d %-32s %-3s %9.3f %8.4f %8.3f %10.3f %8.2f\\n', i, numeNoduri{i}, tn{tipNR(i)}, Ukv(i), U(i), th(i)*180/pi, noduri(i,11), d);
+end
+fprintf('\\n${T('Nodul de echilibru','Slack node')}: P = %.3f MW, Q = %.3f Mvar\\n', P(tip==3)*Sb + noduri(tip==3,6), Q(tip==3)*Sb + noduri(tip==3,7));
+
+% ${T('Circulatia puterilor si pierderile','Power flows and losses')}
+fprintf('\\n%-62s %5s %5s %9s %9s %10s\\n','${T('latura','branch')}','${T('de la','from')}','${T('la','to')}','P [MW]','Q [Mvar]','${T('Incarcare','Loading')}');
+Vc = U .* exp(1j*th);
+pierderi = 0;
+for m = 1:numel(lat)
+  b = lat(m); i = b.i; k = b.k;
+  Iik = b.Yff*Vc(i) + b.Yft*Vc(k);   Iki = b.Ytf*Vc(i) + b.Ytt*Vc(k);
+  Sik = Vc(i)*conj(Iik)*Sb;          Ski = Vc(k)*conj(Iki)*Sb;
+  pierderi = pierderi + real(Sik + Ski);
+  incarcare = NaN;
+  if b.Imax > 0, incarcare = 100 * abs(Iik) * Sb/(sqrt(3)*noduri(i,3)) * 1000 / b.Imax; end
+  if b.Sn > 0,   incarcare = 100 * max(abs(Sik),abs(Ski)) / b.Sn; end
+  semn = ''; if incarcare > 100, semn = '  ! ${T('SUPRAINCARCAT','OVERLOADED')}'; end
+  fprintf('%-62s %5d %5d %9.3f %9.3f %8.1f %%%s\\n', b.nume, i, k, real(Sik), imag(Sik), incarcare, semn);
+end
+fprintf('\\n${T('Pierderi totale','Total losses')}: %.3f MW   (${T('site','website')}: ${nf(lossSite,3)} MW)\\n', pierderi);
+
+%% ===================== ${T('Functii locale','Local functions')} =====================
+function [Y, lat] = construiesteY(noduri, linii, trafo, Sb, doarX, numeL, numeT)
+% ${T('Construieste matricea admitantelor nodale in u.r.','Builds the nodal admittance matrix in p.u.')}
+% doarX = true -> ${T("matricea pentru B' (doar reactante, fara laturi transversale si ploturi)","matrix for B' (reactances only, no shunts, no taps)")}
+  n = size(noduri,1);  Un = noduri(:,3);  Y = zeros(n);
+  if nargin < 6, numeL = {}; numeT = {}; end
+  lat = struct('i',{},'k',{},'Yff',{},'Yft',{},'Ytf',{},'Ytt',{},'Imax',{},'Sn',{},'nume',{});
+  for m = 1:size(linii,1)
+    i = linii(m,1); k = linii(m,2); L = linii(m,3);
+    Z  = (linii(m,4) + 1j*linii(m,5)) * L;      % ${T('impedanta longitudinala','series impedance')} [ohm]
+    Bt = linii(m,6) * 1e-6 * L;                  % ${T('susceptanta totala','total susceptance')} [S]
+    Zb = Un(i)^2 / Sb;                           % ${T('impedanta de baza','base impedance')} [ohm]
+    if doarX, Z = 1j*imag(Z); Bt = 0; end
+    y = Zb / Z;  ysh = 1j*Bt*Zb/2;               % y_ik ${T('si','and')} y_ik0 = Y/2 [${T('u.r.','p.u.')}]
+    Yff = y + ysh; Ytt = y + ysh; Yft = -y; Ytf = -y;
+    Y(i,i) = Y(i,i) + Yff;  Y(k,k) = Y(k,k) + Ytt;
+    Y(i,k) = Y(i,k) + Yft;  Y(k,i) = Y(k,i) + Ytf;
+    lat(end+1) = struct('i',i,'k',k,'Yff',Yff,'Yft',Yft,'Ytf',Ytf,'Ytt',Ytt,'Imax',linii(m,7),'Sn',0,'nume',eticheta(numeL, m, sprintf('${T('Linia','Line')} %d-%d',i,k))); %#ok<AGROW>
+  end
+  for m = 1:size(trafo,1)
+    i = trafo(m,1); k = trafo(m,2); Sn = trafo(m,3); U1 = trafo(m,4);
+    usc = trafo(m,6); dPsc = trafo(m,7)/1000; dP0 = trafo(m,8)/1000; i0 = trafo(m,9);
+    RT = dPsc * U1^2 / Sn^2;                     % [ohm], ${T('raportat la IT','referred to HV')}
+    ZT = (usc/100) * U1^2 / Sn;                  % [ohm]
+    XT = sqrt(ZT^2 - RT^2);                      % [ohm]
+    GT = dP0 / U1^2;                             % [S]
+    YT = (i0/100) * Sn / U1^2;                   % [S]
+    BT = sqrt(max(YT^2 - GT^2, 0));              % [S]
+    Zb = U1^2 / Sb;
+    t  = 1 / (1 + trafo(m,11)*trafo(m,10)/100);  % ${T('raportul in u.r. (plotul ridica tensiunea pe JT)','ratio in p.u. (the tap raises the LV voltage)')}
+    if doarX, RT = 0; GT = 0; BT = 0; t = 1; end
+    y = Zb / (RT + 1j*XT);  ysh = (GT - 1j*BT) * Zb;
+    Yff = y/t^2 + ysh; Yft = -y/t; Ytf = -y/t; Ytt = y;
+    Y(i,i) = Y(i,i) + Yff;  Y(k,k) = Y(k,k) + Ytt;
+    Y(i,k) = Y(i,k) + Yft;  Y(k,i) = Y(k,i) + Ytf;
+    lat(end+1) = struct('i',i,'k',k,'Yff',Yff,'Yft',Yft,'Ytf',Ytf,'Ytt',Ytt,'Imax',0,'Sn',Sn,'nume',eticheta(numeT, m, sprintf('Trafo %d-%d',i,k))); %#ok<AGROW>
+  end
+end
+
+function [P, Q] = puteri(Y, U, th)
+% ${T('Puterile injectate in noduri','Power injected at the nodes')}: P_i = U_i * sum U_k (G_ik cos th_ik + B_ik sin th_ik)
+  V = U .* exp(1j*th);
+  S = V .* conj(Y*V);
+  P = real(S);  Q = imag(S);
+end
+
+function [U, th, it, ok] = newtonRaphson(Y, U, th, Psp, Qsp, tip, tol, itMax, afis)
+  pv = find(tip ~= 3);   % ${T('noduri cu P impus (PQ si PU)','nodes with given P (PQ and PV)')}
+  pq = find(tip == 1);   % ${T('noduri cu Q impus (PQ)','nodes with given Q (PQ)')}
+  ok = false;
+  if afis
+    fprintf('${T('Iteratiile Newton-Raphson (tensiunile in u.r., pe noduri)','Newton-Raphson iterations (voltages in p.u., by node)')}:\\n%4s %11s %11s   ', 'it', 'max|dP|', 'max|dQ|');
+    fprintf('  U%-5d', 1:numel(U)); fprintf('\\n');
+  end
+  for it = 1:itMax
+    [P, Q] = puteri(Y, U, th);
+    dP = Psp(pv) - P(pv);  dQ = Qsp(pq) - Q(pq);
+    if afis
+      fprintf('%4d %11.3e %11.3e   ', it-1, max([abs(dP); 0]), max([abs(dQ); 0])); fprintf('%8.4f', U); fprintf('\\n');
+    end
+    if max(abs([dP; dQ])) < tol, ok = true; break; end
+    % ${T('Jacobianul','Jacobian')} [H N; M L]
+    V = U .* exp(1j*th);  I = Y*V;
+    dS_dth = 1j * diag(V) * conj(diag(I) - Y*diag(V));
+    dS_dU  = diag(V) * conj(Y*diag(exp(1j*th))) + conj(diag(I)) * diag(exp(1j*th));
+    J = [real(dS_dth(pv,pv)) real(dS_dU(pv,pq));
+         imag(dS_dth(pq,pv)) imag(dS_dU(pq,pq))];
+    dx = J \\ [dP; dQ];
+    th(pv) = th(pv) + dx(1:numel(pv));
+    U(pq)  = U(pq)  + dx(numel(pv)+1:end);
+  end
+end
+
+function [U, th, it, ok] = decuplataRapida(Y, Bp, Bpp, U, th, Psp, Qsp, tip, tol, itMax)
+  pv = find(tip ~= 3);  pq = find(tip == 1);
+  B1 = Bp(pv,pv);  B2 = Bpp(pq,pq);   % ${T('matrice constante, calculate o singura data','constant matrices, calculated only once')}
+  ok = false;
+  for it = 1:itMax
+    [P, ~] = puteri(Y, U, th);
+    dP = Psp(pv) - P(pv);
+    th(pv) = th(pv) + B1 \\ (dP ./ U(pv));
+    [P, Q] = puteri(Y, U, th);
+    dQ = Qsp(pq) - Q(pq);
+    U(pq) = U(pq) + B2 \\ (dQ ./ U(pq));
+    if max(abs([Psp(pv)-P(pv); dQ])) < tol, ok = true; break; end
+  end
+end
+
+function s = eticheta(nume, m, implicit)
+  if numel(nume) >= m, s = nume{m}; else, s = implicit; end
+end
+
+function s = conditie(c, a, b)
+  if c, s = a; else, s = b; end
+end
+`;
+ if(MLANG==='en')for(const [x,y] of [['numeNoduri','nodeNames'],['noduri','nodeData'],['linii','lineData'],['trafo','trafoData'],['pierderi','losses'],['incarcare','loading'],['construiesteY','buildY'],['puteri','powers'],['newtonRaphson','newtonRaphson'],['numeLinii','lineNames'],['numeTrafo','trafoNames'],['numeL','namesL'],['numeT','namesT'],['eticheta','label'],['afis','show'],['semn','flag'],['implicit','fallback'],['nume','names'],['decuplataRapida','fastDecoupled'],['conditie','pick'],['runda','pass'],['lat','br'],['tipNR','ntypeNR'],['tip','ntype'],['viol','viol'],['doarX','onlyX']])out=out.replace(new RegExp('\\b'+x+'\\b','g'),y);
+ return out;
+}
+let mcode='';
+function exportMatlab(){
+ if(!net.nodes.some(n=>n.type==='src')){toast(T('Adaugă întâi o sursă și construiește rețeaua.','First add a source and build your network.'));return}
+ if(!st.started){toast(T('Pornește întâi simularea, ca să vezi că rețeaua merge. Apoi o poți exporta în MATLAB.','Start the simulation first, to check that the network works. Then you can export it to MATLAB.'));return}
+ const R=st.R||compute();if(!R.root||!R.n[R.root].on){toast(T('Rețeaua nu e alimentată din sursă. Verifică legăturile și întrerupătoarele.','The network is not supplied from the source. Check the connections and the breakers.'));return}
+ mcode=matlabCode();
+ $('#mout').textContent=mcode;$('#mmsg').textContent='';$('#mdl').hidden=false;$('#mdlg').hidden=false;
+}
+$('#emat').addEventListener('click',exportMatlab);
+$('#mcl').addEventListener('click',()=>{$('#mdlg').hidden=true});
+$('#mdlg').addEventListener('click',e=>{if(e.target.id==='mdlg')$('#mdlg').hidden=true});
+$('#mcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(mcode);$('#mmsg').textContent=T('Codul a fost copiat. Lipește-l într-un fișier nou în MATLAB și salvează-l, de exemplu ca retea_scadabc.m.','The code has been copied. Paste it into a new file in MATLAB and save it, for example as network_scadabc.m.')}catch(e){$('#mmsg').textContent=T('Nu s-a putut copia automat. Selectează codul de mai jos și copiază-l.','It could not be copied automatically. Select the code below and copy it.')}});
+$('#mdl').addEventListener('click',async()=>{const fn=T('retea_scadabc.m','network_scadabc.m'),blob=new Blob([mcode],{type:'text/plain'});
+ if(dl){try{await dl.save({filename:fn,data:blob});$('#mmsg').textContent=T('Fișierul a fost salvat.','The file has been saved.')}catch(e){$('#mmsg').textContent=T('Salvarea a fost anulată sau refuzată. Folosește „Copiază codul”.','Saving was cancelled or refused. Use “Copy code”.')}return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();$('#mmsg').textContent=T('Dacă descărcarea nu pornește, folosește „Copiază codul”.','If the download does not start, use “Copy code”.')}catch(e){$('#mmsg').textContent=T('Descărcarea nu e permisă aici. Folosește „Copiază codul”.','Downloading is not allowed here. Use “Copy code”.')}});
+
 $('#imgcl').addEventListener('click',()=>{$('#imgdlg').hidden=true});
 $('#imgdlg').addEventListener('click',e=>{if(e.target.id==='imgdlg')$('#imgdlg').hidden=true});
 $('#imgdl').addEventListener('click',async()=>{if(!dl||!window.__imgBlob)return;try{await dl.save({filename:'network-scadabc.png',data:window.__imgBlob});$('#imgmsg').textContent='The image has been saved.'}catch(e){$('#imgmsg').textContent='Saving was cancelled or refused. You can save by pressing and holding the image.'}});
 
 /* ---------- routing & loop ---------- */
-function prefill(){st.t=0;st.hist=[];st.logs=[];st.last={};st.tm={};step(0);st.logs=[];log('Day 1, 00:00. Press “Start simulation”.')}
+function prefill(){st.soc={};st.bp={};st.t=0;st.hist=[];st.logs=[];st.last={};st.tm={};step(0);st.logs=[];log('Day 1, 00:00. Press “Start simulation”.')}
 function route(){
  const hs=location.hash,v=hs==='#proiect'?'p':hs==='#demo'?'d':hs==='#teorie'?'t':hs==='#statie'?'s':hs==='#despre'?'a':'h';
  document.body.classList.toggle('ed',v==='p');document.body.classList.toggle('vd',v==='d');

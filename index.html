@@ -214,7 +214,7 @@ header p{margin:4px 0 0;color:#bfd6d4;font-size:15px}
 </svg>
     <h3>Proiectează rețeaua ta</h3>
     <p style="margin:0">Un editor ca un NEPLAN simplificat: îți construiești singur rețeaua din elemente, le legi cu linii și rulezi simularea pe ea.</p>
-    <ul><li>surse, bare, transformatoare, linii și cabluri</li><li>centrale: fotovoltaice, eoliene, CET, nucleare, hidro</li><li>consumatori: case, blocuri, școli, birouri, mall-uri, fabrici, centre de date</li></ul>
+    <ul><li>surse, bare, transformatoare, linii și cabluri</li><li>centrale: fotovoltaice, eoliene, CET, nucleare, hidro, plus stocare în baterii</li><li>export în MATLAB: matricea Y, Newton-Raphson și metoda decuplată rapidă</li><li>consumatori: case, blocuri, școli, birouri, mall-uri, fabrici, spitale, poliție, pompieri, clădiri administrative, centre de date</li></ul>
     <div class="cta"><a class="p" href="#proiect">Deschide editorul</a></div>
    </div>
   </div>
@@ -503,7 +503,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
 .pal button{flex:none;display:flex;align-items:center;gap:8px}
 .pal i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .imgbox{max-width:980px}.imgbox img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;background:#fff}
-.imgb{background:var(--mv);color:#fff;border-color:var(--mv)}
+.imgb{background:var(--mv);color:#fff;border-color:var(--mv)}#mout{max-height:55vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;margin:8px 0 12px;color:var(--ink)}@media(max-width:600px){#mout{max-height:38vh;font-size:11.5px}#mdlg .psum{font-size:14px}}
 .pal small{color:var(--mut);font-size:12.5px;font-weight:500}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
 @media(max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
@@ -708,7 +708,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <button id="eplay" class="runb go">Pornește simularea</button><button id="ereset" class="rst">Reset</button>
    <button class="esp" data-v="1">1 min/s</button><button class="esp on" data-v="10">10 min/s</button><button class="esp" data-v="60">1 h/s</button>
   </div>
-  <div class="pal" id="palcat"><button id="econn">Conectează</button><label class="kindsel"><span>Linie nouă:</span><select id="ekind"><option value="auto">automat</option><option value="LEA">aeriană (LEA)</option><option value="cab">cablu subteran</option></select></label><button data-c="net">Rețea</button><button data-c="gen">Producători</button><button data-c="cons">Consumatori</button><button id="eundo">Anulează</button><button id="eex">Rețea exemplu</button><button id="eclr">Pagină goală</button><button id="eimg" class="imgb">Salvează ca imagine</button></div>
+  <div class="pal" id="palcat"><button id="econn">Conectează</button><label class="kindsel"><span>Linie nouă:</span><select id="ekind"><option value="auto">automat</option><option value="LEA">aeriană (LEA)</option><option value="cab">cablu subteran</option></select></label><button data-c="net">Rețea</button><button data-c="gen">Producători</button><button data-c="cons">Consumatori</button><button id="eundo">Anulează</button><button id="eex">Rețea exemplu</button><button id="eclr">Pagină goală</button><button id="eimg" class="imgb">Salvează ca imagine</button><button id="emat" class="imgb" title="Pornește întâi simularea">Exportă în MATLAB</button></div>
   <div class="pal" id="pal"></div>
   <div style="display:none"></div>
   <div class="edgrid">
@@ -1154,6 +1154,15 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
  </div>
 </main>
 
+<div id="mdlg" class="dlg" hidden>
+ <div class="box imgbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h2 id="mt">Codul MATLAB al rețelei tale</h2>
+  <p class="psum">Conține datele nodurilor, liniilor și transformatoarelor din momentul exportului, matricea admitanțelor nodale, Newton-Raphson și metoda decuplată rapidă. La final compară tensiunile cu cele din site.</p>
+  <pre id="mout"></pre>
+  <div class="acts"><button id="mcopy" class="runb go">Copiază codul</button><button id="mdl" class="imgb">Descarcă fișierul .m</button><button id="mcl">Închide</button></div>
+  <p id="mmsg" class="psum" role="status"></p>
+ </div>
+</div>
 <div id="imgdlg" class="dlg" hidden>
  <div class="box imgbox" role="dialog" aria-modal="true" aria-labelledby="imgt">
   <h2 id="imgt">Imaginea rețelei tale</h2>

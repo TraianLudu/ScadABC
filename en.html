@@ -214,7 +214,7 @@ header p{margin:4px 0 0;color:#bfd6d4;font-size:15px}
 </svg>
     <h3>Design your network</h3>
     <p style="margin:0">An editor like a simplified NEPLAN: you build your own network from elements, connect them with lines and run the simulation on it.</p>
-    <ul><li>sources, busbars, transformers, overhead lines and cables</li><li>plants: solar, wind, CHP, nuclear, hydro</li><li>loads: houses, apartment blocks, schools, offices, malls, factories, data centres</li></ul>
+    <ul><li>sources, busbars, transformers, overhead lines and cables</li><li>plants: solar, wind, CHP, nuclear, hydro, plus battery storage</li><li>export to MATLAB: Y matrix, Newton-Raphson and the fast decoupled method</li><li>loads: houses, apartment blocks, schools, offices, malls, factories, hospitals, police and fire stations, administrative buildings, data centres</li></ul>
     <div class="cta"><a class="p" href="#proiect">Open the editor</a></div>
    </div>
   </div>
@@ -503,7 +503,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
 .pal button{flex:none;display:flex;align-items:center;gap:8px}
 .pal i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .imgbox{max-width:980px}.imgbox img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;background:#fff}
-.imgb{background:var(--mv);color:#fff;border-color:var(--mv)}
+.imgb{background:var(--mv);color:#fff;border-color:var(--mv)}#mout{max-height:55vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;margin:8px 0 12px;color:var(--ink)}@media(max-width:600px){#mout{max-height:38vh;font-size:11.5px}#mdlg .psum{font-size:14px}}
 .pal small{color:var(--mut);font-size:12.5px;font-weight:500}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
 @media(max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
@@ -708,7 +708,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
    <button id="eplay" class="runb go">Start simulation</button><button id="ereset" class="rst">Reset</button>
    <button class="esp" data-v="1">1 min/s</button><button class="esp on" data-v="10">10 min/s</button><button class="esp" data-v="60">1 h/s</button>
   </div>
-  <div class="pal" id="palcat"><button id="econn">Connect</button><label class="kindsel"><span>New line:</span><select id="ekind"><option value="auto">automatic</option><option value="LEA">overhead (OHL)</option><option value="cab">underground cable</option></select></label><button data-c="net">Network</button><button data-c="gen">Generators</button><button data-c="cons">Loads</button><button id="eundo">Undo</button><button id="eex">Example network</button><button id="eclr">Blank page</button><button id="eimg" class="imgb">Save as image</button></div>
+  <div class="pal" id="palcat"><button id="econn">Connect</button><label class="kindsel"><span>New line:</span><select id="ekind"><option value="auto">automatic</option><option value="LEA">overhead (OHL)</option><option value="cab">underground cable</option></select></label><button data-c="net">Network</button><button data-c="gen">Generators</button><button data-c="cons">Loads</button><button id="eundo">Undo</button><button id="eex">Example network</button><button id="eclr">Blank page</button><button id="eimg" class="imgb">Save as image</button><button id="emat" class="imgb" title="Start the simulation first">Export to MATLAB</button></div>
   <div class="pal" id="pal"></div>
   <div style="display:none"></div>
   <div class="edgrid">
@@ -1154,6 +1154,15 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px;line-height:1.5}foote
  </div>
 </main>
 
+<div id="mdlg" class="dlg" hidden>
+ <div class="box imgbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h2 id="mt">MATLAB code for your network</h2>
+  <p class="psum">It contains the node, line and transformer data at the moment of export, the nodal admittance matrix, Newton-Raphson and the fast decoupled method. At the end it compares the voltages with the website's.</p>
+  <pre id="mout"></pre>
+  <div class="acts"><button id="mcopy" class="runb go">Copy code</button><button id="mdl" class="imgb">Download .m file</button><button id="mcl">Close</button></div>
+  <p id="mmsg" class="psum" role="status"></p>
+ </div>
+</div>
 <div id="imgdlg" class="dlg" hidden>
  <div class="box imgbox" role="dialog" aria-modal="true" aria-labelledby="imgt">
   <h2 id="imgt">Your network as an image</h2>
